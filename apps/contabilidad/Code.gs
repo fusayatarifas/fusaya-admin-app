@@ -62,7 +62,8 @@ function operar_(action,p,token){
  if(!t)throw Error('Enlace vencido.');
  return table_('Administradores').rows.filter(r=>r.ESTADO==='ACTIVO'&&r.RECIBE_EFECTIVO==='SI').map(r=>({name:r.NOMBRE,id:r.EMAIL}));}
  const email=verify_(token);
- if(action==='init'){const cfg=config_();return {pilotos:table_('Pilotos').rows,cargos:table_('Cargos').rows,pagos:table_('Pagos').rows,key:cfg.CLAVE_TRANSFERENCIA,bank:cfg.DESTINO_TRANSFERENCIA};}
+ if(action==='aprobarCorte')return aprobarCorte_(p,email);
+ if(action==='init'){const cfg=config_();return {cortes:table_('Cortes').rows,pilotos:table_('Pilotos').rows,cargos:table_('Cargos').rows,pagos:table_('Pagos').rows,key:cfg.CLAVE_TRANSFERENCIA,bank:cfg.DESTINO_TRANSFERENCIA};}
  if(action==='pilot'){
  if(!/^\d{2}_[\p{L}\d-]{1,40}$/u.test(p.codigo)||!/^\d{10,15}$/.test(p.telefono))throw Error('Revisa el código NN_Alias y el WhatsApp.');
  if(table_('Pilotos').rows.some(r=>r.NUMERO.padStart(2,'0')===p.codigo.slice(0,2)))throw Error('Número de piloto ocupado.');
@@ -84,3 +85,42 @@ function doPost(e){
 }
 function generarLunes_(){const lock=LockService.getScriptLock();lock.waitLock(30000);try{table_('Pilotos').rows.filter(r=>r.ESTADO==='ACTIVO').forEach(r=>charge_(r.CODIGO,'RODAMIENTO','Automático'));}finally{lock.releaseLock();}}
 function activarLunes(){if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='generarLunes_'))ScriptApp.newTrigger('generarLunes_').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(6).inTimezone('America/Bogota').create();}
+
+function importeCorte_(valor) {
+  if (typeof valor !== 'number' || !Number.isSafeInteger(valor) || valor < 0) {
+    throw Error('Escribe un valor en pesos enteros, igual o mayor a cero.');
+  }
+  return valor;
+}
+
+// doPost mantiene el bloqueo del proyecto durante toda la aprobación.
+function aprobarCorte_(p, email) {
+  const lunes = String(p.lunes || '');
+  const dia = new Date(lunes + 'T12:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(lunes) || isNaN(dia.getTime()) ||
+      dia.toISOString().slice(0,10) !== lunes || dia.getUTCDay() !== 1 || lunes > day_()) {
+    throw Error('Selecciona un lunes de cierre que ya haya llegado.');
+  }
+  const pago = importeCorte_(p.pagoAlejandra);
+  const gastos = importeCorte_(p.otrosGastos);
+  const libro = SpreadsheetApp.openById(properties.getProperty('SPREADSHEET_ID'));
+  const leer = nombre => {
+    const [cabecera,...filas] = libro.getSheetByName(nombre).getDataRange().getValues();
+    return filas.map(fila => Object.fromEntries(cabecera.map((k,i)=>[k,fila[i]])));
+  };
+  const fecha = valor => valor instanceof Date
+    ? Utilities.formatDate(valor,'America/Bogota','yyyy-MM-dd') : String(valor);
+  const previos = leer('Cortes');
+  if (previos.some(c => fecha(c.LUNES_CIERRE) >= lunes)) throw Error('Ese corte ya se aprobó o hay uno posterior.');
+  const usados = new Set(previos.flatMap(c => String(c.PAGOS_INCLUIDOS || '').split(',')));
+  const pendientes = leer('Pagos').filter(f => f.ESTADO === 'CONFIRMADO' && f.ID_PAGO &&
+    !usados.has(String(f.ID_PAGO)) && fecha(f.FECHA_CONFIRMACION) && fecha(f.FECHA_CONFIRMACION) <= lunes);
+  const ingresos = pendientes.reduce((s,f)=>s+importeCorte_(Number(f.VALOR)),0);
+  const utilidad = ingresos - gastos - pago;
+  const cuota = Math.floor(Math.max(0,utilidad)/4);
+  append_('Cortes',{LUNES_CIERRE:lunes,INGRESOS_CONFIRMADOS:ingresos,OTROS_GASTOS:gastos,
+    PAGO_ALEJANDRA:pago,UTILIDAD_REPARTIBLE:utilidad,DAVID:cuota,CARLITOS:cuota,COY:cuota,DANIEL:cuota,
+    RESERVA_REDONDEO:Math.max(0,utilidad)-cuota*4,APROBADO_POR:email,FECHA_APROBACION:day_(),
+    PAGOS_INCLUIDOS:pendientes.map(f=>f.ID_PAGO).join(',')});
+  return true;
+}
