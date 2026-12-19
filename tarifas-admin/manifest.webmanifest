@@ -1,0 +1,27 @@
+{
+  "name": "FUSAYA · Tarifas Admin",
+  "short_name": "Tarifas Admin",
+  "description": "Gestión de destinos y tarifas para administradores de FUSAYA MOTOS",
+  "start_url": "/fusaya-admin-app/tarifas-admin/",
+  "scope": "/fusaya-admin-app/tarifas-admin/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#102a4c",
+  "background_color": "#eff3f8",
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "/fusaya-admin-app/tarifas-admin/",
+  "lang": "es-CO"
+}
