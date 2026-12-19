@@ -16,7 +16,8 @@ async function refresh(){
  if(el('totalPilotos'))el('totalPilotos').textContent='Pilotos activos en el registro: '+visible.filter(p=>p.ESTADO==='ACTIVO').length;
  el('panel').hidden=false;render();mostrarCortes();if(el("weekBox"))weeklyView();
 }
-function canCharge(){return !!state?.pilotos.some(p=>p.CODIGO===el('pilots').value&&p.ESTADO==='ACTIVO')}
+function operacionActiva(){return !!state&&(!state.inicioOperativo||state.hoy>=state.inicioOperativo)}
+function canCharge(){return operacionActiva()&&!!state?.pilotos.some(p=>p.CODIGO===el('pilots').value&&p.ESTADO==='ACTIVO')}
 function enter(response){session=response.credential;run(refresh);}
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(fn);return b;}
 const labels={INSCRIPCION:'Inscripción · rodamiento',REINGRESO:'Reingreso · rodamiento',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
@@ -117,11 +118,17 @@ el('pilots').onchange=()=>{toggleAmount(true);render()};
 function put(parent,tag,s){const x=document.createElement(tag);x.textContent=s;parent.append(x);return x}
 function pendientes(lunes){return (state.gastos||[]).filter(g=>!g.CORTE&&!g.ANULADO&&(!lunes||g.FECHA<=lunes))}
 function suma(gs){return gs.reduce((s,g)=>s+Number(g.VALOR),0)}
+function pagosParaCorte(){
+ const usados=new Set(state.cortes.flatMap(c=>String(c.PAGOS_INCLUIDOS||'').split(',').map(x=>x.trim()).filter(Boolean)));
+ return state.pagos.filter(p=>{const id=String(p.ID_PAGO||'').trim();if(p.ESTADO!=='CONFIRMADO'||!id||usados.has(id))return false;usados.add(id);return true;});
+}
 function totalizar(){
  const date=el('corte').elements.lunes.value;
  if(el('cardSum'))el('cardSum').textContent=date?'Descuentos por tarjetas: '+money(suma(tarjetasCorte(date)))+' · Ya reflejados en los saldos.':'';
- const lunes=el('corte').elements.lunes.value,gs=pendientes(lunes);
- el('sum').textContent=lunes?gs.length+' gastos incluidos hasta el '+lunes+' · '+money(suma(gs)):'Selecciona el lunes para ver el total de gastos incluido.';
+ const lunes=el('corte').elements.lunes.value,gs=pendientes(state.hoy);
+ const pagos=pagosParaCorte();
+ el('sum').textContent=gs.length+' gastos sin corte hasta hoy · '+money(suma(gs));
+ if(el('paymentSum'))el('paymentSum').textContent=pagos.length+' pagos confirmados sin corte · '+money(suma(pagos))+' (valor al actualizar; se incluirán los nuevos pagos confirmados al aprobar).';
 }
 function detalleGasto(box,g){
  put(box,'p',g.MOTIVO+' · '+money(g.VALOR));
@@ -151,6 +158,12 @@ if(el('expense')){
 function mostrarCortes(){
  if(!el('expense'))return;
  const fecha=el('expense').elements.fecha;fecha.max=state.hoy;if(!fecha.value)fecha.value=state.hoy;
+ const form=el('corte'),lunes=form.elements.lunes;
+ if(state.inicioOperativo)lunes.min=state.inicioOperativo;
+ lunes.max=state.hoy;
+ if(!lunes.value&&operacionActiva())lunes.value=state.week;
+ form.querySelector('button[type=submit],button').disabled=!operacionActiva();
+ if(el('inicioCorte'))el('inicioCorte').textContent=operacionActiva()?'El lunes identifica la semana. El corte incluye pagos confirmados y gastos registrados hasta el momento de aprobarlo, incluso si se realiza en otro día.':'Primer corte oficial a partir del lunes '+state.inicioOperativo+'.';
  totalizar();
  const exp=el('expenses'),gs=pendientes().reverse(),wasOpen=exp.querySelector('details[open]');
  exp.replaceChildren();
@@ -166,7 +179,7 @@ function mostrarCortes(){
  for(const c of state.cortes.slice().reverse()){
   const lunes=c.LUNES_CIERRE,d=put(box,'details','');d.dataset.week=lunes;d.open=opened.includes(lunes);
   const head=put(d,'summary','');let total=0;
-  put(d,'small','Aprobó '+c.APROBADO_POR+' · '+c.FECHA_APROBACION);
+  put(d,'small','Aprobó '+c.APROBADO_POR+' · Cierre real: '+(c.FECHA_HORA_CORTE||c.FECHA_APROBACION));
   put(d,'p','Ingresos '+money(c.INGRESOS_CONFIRMADOS)+' · Gastos '+money(c.OTROS_GASTOS)+' · Alejandra '+money(c.PAGO_ALEJANDRA)+' · Resultado '+money(c.UTILIDAD_REPARTIBLE));
   const ids=String(c.CREDITOS_INCLUIDOS||'').split(',');
   put(d,'p','Descuentos por tarjetas '+money(c.DESCUENTO_TARJETAS||0)+' · Ya aplicados al rodamiento');
@@ -194,14 +207,19 @@ function mostrarCortes(){
 el('corte').onsubmit = event => {
   event.preventDefault();
   const form = event.currentTarget;
-  const p = {lunes:form.elements.lunes.value, pagoAlejandra:Number(form.elements.alejandra.value),
-    idsTarjetas:tarjetasCorte(form.elements.lunes.value).map(t=>t.ID_CREDITO),otrosGastos:suma(pendientes(form.elements.lunes.value)),idsGastos:pendientes(form.elements.lunes.value).map(g=>g.ID_GASTO)};
+  if(!operacionActiva())return alert('La operación oficial comienza el '+state.inicioOperativo+'.');
+  const gastos=pendientes(state.hoy),p = {lunes:form.elements.lunes.value,pagoAlejandra:Number(form.elements.alejandra.value),
+    idsTarjetas:tarjetasCorte(form.elements.lunes.value).map(t=>t.ID_CREDITO),otrosGastos:suma(gastos),idsGastos:gastos.map(g=>g.ID_GASTO)};
   if (!confirm('¿Aprobar el corte del ' + p.lunes + ' con ' + money(p.pagoAlejandra) +
-      ' para Alejandra y ' + money(p.otrosGastos) + ' en otros gastos?\nDescuentos ya aplicados por tarjetas: '+money(suma(tarjetasCorte(p.lunes))))) return;
+      ' para Alejandra y ' + money(p.otrosGastos) + ' en otros gastos?\nDescuentos ya aplicados por tarjetas: '+money(suma(tarjetasCorte(p.lunes)))+'\nSe incluirán todos los pagos confirmados sin corte hasta el momento de aprobar. Los pendientes quedarán para el siguiente cierre.')) return;
   run(async () => {
-    await request('aprobarCorte',p,session);
-    form.reset();
-    await refresh();
+    const b=form.querySelector('button[type=submit],button');b.disabled=true;
+    try{
+     const result=await request('aprobarCorte',p,session);
+     form.reset();
+     if(el('cutStatus'))el('cutStatus').textContent=result?.fechaHora?'Corte aprobado el '+result.fechaHora+' · '+result.cantidadPagos+' pagos · '+money(result.ingresos):'Corte aprobado.';
+     await refresh();
+    }finally{b.disabled=!operacionActiva()}
   });
 };
 
@@ -225,8 +243,8 @@ function weeklyPlan(){
 }
 function weeklyView(){
  const {active,missing,ready}=weeklyPlan();
- el('weekSummary').textContent='Lunes '+state.week+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' activos · '+missing.length+' por generar · '+ready.length+(ready.length===1?' mensaje disponible':' mensajes disponibles');
- el('generate').disabled=working||!active.length||!state.week;
+ el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: lunes '+state.inicioOperativo+' · '+active.length+' pilotos activos. La generación de cobros se habilitará ese día.':'Lunes '+state.week+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' activos · '+missing.length+' por generar · '+ready.length+(ready.length===1?' mensaje disponible':' mensajes disponibles');
+ el('generate').disabled=working||!operacionActiva()||!active.length||!state.week;
  el('weeklyList').replaceChildren(...ready.map(c=>{
   const a=document.createElement('article');
   a.textContent=c.CODIGO_PILOTO+' · '+labels[c.CONCEPTO]+' · '+money(c.SALDO);
@@ -251,7 +269,7 @@ if(el('weekBox')){
   }).finally(()=>b.disabled=false);
  };
  el('generate').onclick=()=>{
-  if(working)return;
+  if(working||!operacionActiva())return;
   const {active,missing,ready}=weeklyPlan();
   const status=el('weeklyStatus');
   if(dirtyRates){status.textContent='Guarda los valores antes de generar los mensajes.';el('tarifas').open=true;return}
@@ -264,6 +282,6 @@ if(el('weekBox')){
     const count=await request('weekly',{week,amount,codes:active},session);
     await refresh();status.textContent='Cobros nuevos: '+count+'. Revisa los mensajes antes de enviarlos.';
    }catch(err){status.textContent=err.message+' Actualiza la lista antes de volver a intentarlo.';throw err}
-  }).finally(()=>{working=false;el('generate').disabled=!weeklyPlan().active.length;});
+  }).finally(()=>{working=false;el('generate').disabled=!operacionActiva()||!weeklyPlan().active.length;});
  };
 }
