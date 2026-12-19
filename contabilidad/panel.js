@@ -22,8 +22,8 @@ function button(label,fn){const b=document.createElement('button');b.textContent
 const labels={INSCRIPCION:'Inscripción · rodamiento',REINGRESO:'Reingreso · rodamiento',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
 function price(k){return Number(state.rates?.[k.startsWith('SANCION_')?k:'RODAMIENTO'])}
 function render(){
- const last=el('concept').value;el('concept').replaceChildren(...['RODAMIENTO','INSCRIPCION','REINGRESO','SANCION_LEVE','SANCION_GRAVE'].map(k=>new Option(labels[k]+' · '+money(price(k)),k)));if(labels[last])el('concept').value=last;
- el('charge').disabled=!canCharge();
+ const last=el('concept').value;el('concept').replaceChildren(...['RODAMIENTO','INSCRIPCION','REINGRESO','SANCION_LEVE','SANCION_GRAVE'].map(k=>new Option(labels[k]+' · '+(variable(k)?'valor al cobrar':money(price(k))),k)));if(labels[last])el('concept').value=last;
+ toggleAmount(false);el('charge').disabled=!canCharge();
 
  const code=el('pilots').value;const records=state.cargos.filter(c=>c.CODIGO_PILOTO===code);
  el('history').replaceChildren(...records.reverse().map(c=>{const a=document.createElement('article');a.textContent=c.FECHA_CARGO+' · '+(labels[c.CONCEPTO]||c.CONCEPTO)+' · '+money(c.VALOR)+' · '+c.ESTADO;
@@ -35,30 +35,104 @@ function render(){
  el('pending').replaceChildren(...state.pagos.filter(p=>p.ESTADO==='PENDIENTE').map(p=>{const a=document.createElement('article');a.textContent=p.CODIGO_PILOTO+' · '+money(p.VALOR)+' · '+p.MEDIO+' '+p.ADMIN_RECEPTOR;
  if(p.DRIVE_FILE_ID)a.append(button('Ver comprobante',async()=>{const d=await request('receipt',{id:p.ID_PAGO},session);const img=document.createElement('img');img.alt='Comprobante';img.src='data:'+d.mime+';base64,'+d.data;a.append(img);}));
  for(const [label,aprobar] of [['Confirmar pago',true],['Rechazar',false]])a.append(button(label,async()=>{if(!confirm(label+' de '+p.CODIGO_PILOTO+'?'))return;await request('review',{id:p.ID_PAGO,aprobar},session);await refresh();}));return a;}));}
-el('pilots').onchange=render;
+
 if(el('pilot'))el('pilot').closest('section').hidden=true;
 if(el('actualizar'))el('actualizar').onclick=()=>run(refresh);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&state)run(refresh)});
 el('charge').onclick=()=>{
  const codigo=el('pilots').value,concepto=el('concept').value;
- if(!canCharge()||!codigo||!price(concepto)||!confirm('¿Crear cobro para '+codigo+' por '+labels[concepto]+' de '+money(price(concepto))+'?'))return;
+ const manual=variable(concepto),amount=manual?Number(el('amount')?.value):price(concepto);
+ if(manual&&(!state.valorManual||!el('amount')))return alert('Actualiza Contabilidad.');
+ if(!Number.isSafeInteger(amount)||amount<1)return alert('Escribe un valor en pesos enteros sin puntos.');
+ if(!canCharge()||!codigo||!confirm('¿Crear cobro para '+codigo+' por '+labels[concepto]+' de '+money(amount)+'?'))return;
  el('charge').disabled=true;
- run(async()=>{await request('charge',{codigo,concepto,amount:price(concepto)},session);await refresh();el('pilots').value=codigo;render();el('history').scrollIntoView();}).finally(()=>el('charge').disabled=!canCharge());
+ run(async()=>{await request('charge',{codigo,concepto,amount,manual},session);toggleAmount(true);await refresh();el('pilots').value=codigo;render();el('history').scrollIntoView();}).finally(()=>el('charge').disabled=!canCharge());
 };
-function mostrarCortes() {
-  const filas = (state.cortes || []).slice().reverse().map(c => {
-    const item = document.createElement('p');
-    item.textContent = c.LUNES_CIERRE + ' · Pago de Alejandra: ' + money(c.PAGO_ALEJANDRA) +
-      ' · Resultado: ' + money(c.UTILIDAD_REPARTIBLE) + ' · Por socio: ' + money(c.DAVID);
-    return item;
-  });
-  el('cortes').replaceChildren(...filas);
+function variable(k){return ['INSCRIPCION','REINGRESO'].includes(k)}
+function toggleAmount(clear){
+ if(!el('manualBox'))return;
+ el('manualBox').hidden=!variable(el('concept').value);
+ if(clear)el('amount').value='';
+}
+el('concept').onchange=()=>toggleAmount(true);
+el('pilots').onchange=()=>{toggleAmount(true);render()};
+function put(parent,tag,s){const x=document.createElement(tag);x.textContent=s;parent.append(x);return x}
+function pendientes(lunes){return (state.gastos||[]).filter(g=>!g.CORTE&&!g.ANULADO&&(!lunes||g.FECHA<=lunes))}
+function suma(gs){return gs.reduce((s,g)=>s+Number(g.VALOR),0)}
+function totalizar(){
+ const lunes=el('corte').elements.lunes.value,gs=pendientes(lunes);
+ el('sum').textContent=lunes?gs.length+' gastos incluidos hasta el '+lunes+' · '+money(suma(gs)):'Selecciona el lunes para ver el total de gastos incluido.';
+}
+function detalleGasto(box,g){
+ put(box,'p',g.MOTIVO+' · '+money(g.VALOR));
+ put(box,'small',g.FECHA+' · '+g.REGISTRADO_POR);
+}
+let saving=false;
+async function save26(action,p,done){
+ if(saving)return;
+ saving=true;
+ try{await request(action,p,session);if(done)done();await refresh()}
+ catch(e){alert(e.message+' Revisa el historial antes de repetir la operación.');throw e}
+ finally{saving=false}
+}
+if(el('expense')){
+ el('corte').elements.lunes.onchange=totalizar;
+ const f=el('expense');
+ f.oninput=()=>{delete f.dataset.key;el('expenseMsg').textContent=''};
+ f.onsubmit=e=>{
+  e.preventDefault();
+  const motivo=f.elements.motivo.value.trim(),valor=Number(f.elements.valor.value),fecha=f.elements.fecha.value;
+  if(!motivo||!Number.isSafeInteger(valor)||valor<1)return alert('Escribe un motivo y un valor válido.');
+  if(pendientes().some(g=>g.FECHA===fecha&&g.MOTIVO===motivo&&Number(g.VALOR)===valor)&&!confirm('Ya existe un gasto igual. ¿Registrar otro?'))return;
+  const id=f.dataset.key||('g'+crypto.randomUUID());f.dataset.key=id;
+  run(()=>save26('gasto',{id,motivo,valor,fecha},()=>{f.reset();delete f.dataset.key;el('expenseMsg').textContent='Guardado · '+motivo+' · '+money(valor)}))
+ };
+}
+function mostrarCortes(){
+ if(!el('expense'))return;
+ const fecha=el('expense').elements.fecha;fecha.max=state.hoy;if(!fecha.value)fecha.value=state.hoy;
+ totalizar();
+ const exp=el('expenses'),gs=pendientes().reverse(),wasOpen=exp.querySelector('details[open]');
+ exp.replaceChildren();
+ const list=put(exp,'details','');list.open=!!wasOpen;
+ put(list,'summary',gs.length+' gastos sin incluir en corte · '+money(suma(gs)));
+ for(const g of gs){
+  const row=put(list,'article','');detalleGasto(row,g);
+  row.append(button('Anular gasto',async()=>{if(confirm('¿Anular '+g.MOTIVO+' por '+money(g.VALOR)+'?'))await save26('gasto',{anular:true,id:g.ID_GASTO})}));
+ }
+ const box=el('cortes'),opened=Array.from(box.querySelectorAll('details[open]'),d=>d.dataset.week);
+ box.replaceChildren();
+ if(!state.cortes.length)put(box,'p','Aquí aparecerá cada corte cuando lo apruebes.');
+ for(const c of state.cortes.slice().reverse()){
+  const lunes=c.LUNES_CIERRE,d=put(box,'details','');d.dataset.week=lunes;d.open=opened.includes(lunes);
+  const head=put(d,'summary','');let total=0;
+  put(d,'small','Aprobó '+c.APROBADO_POR+' · '+c.FECHA_APROBACION);
+  put(d,'p','Ingresos '+money(c.INGRESOS_CONFIRMADOS)+' · Gastos '+money(c.OTROS_GASTOS)+' · Alejandra '+money(c.PAGO_ALEJANDRA)+' · Resultado '+money(c.UTILIDAD_REPARTIBLE));
+  for(const g of state.gastos.filter(g=>g.CORTE===lunes))detalleGasto(d,g);
+  for(const [beneficiario,name] of Object.entries({DAVID:'David',CARLITOS:'Carlitos',COY:'Coy',DANIEL:'Daniel',PAGO_ALEJANDRA:'Alejandra'})){
+   const events=state.entregas.filter(e=>e.LUNES_CIERRE===lunes&&e.BENEFICIARIO===beneficiario),last=events.at(-1);
+   const due=Number(c[beneficiario]),paid=Number(last?.TOTAL_ENTREGADO||0),left=due-paid;
+   total+=left;
+   const row=put(d,'article','');
+   if(!left)row.className='paid';
+   put(row,'strong',name+' · '+(!due?'Sin pago asignado':!left?'Pagado':paid?'Parcial':'Pendiente'));
+   put(row,'p','Asignado '+money(due)+' · Entregado '+money(paid)+' · Saldo '+money(left));
+   for(const e of events)put(row,'small',e.FECHA_HORA+' · '+(e.TIPO==='REVERSO'?'Corrección ':'Entrega ')+money(e.ABONO)+' · '+e.REGISTRADO_POR);
+   const record=async(abono,reverso=false)=>{
+    if(!Number.isSafeInteger(abono)||abono<=0||(!reverso&&abono>left))return alert('Ingresa pesos enteros sin superar el saldo.');
+    if(confirm('Corte '+lunes+' · '+name+'\n'+(reverso?'¿Anular el registro de la última entrega de ':'¿Confirmas que ya entregaste ')+money(abono)+'?\nSolo se actualiza el registro.'))await save26('entregaCorte',{lunes,beneficiario,abono,reverso,previous:last?.ID_MOVIMIENTO||''});
+   };
+   if(left>0)row.append(button('Marcar pagado',()=>record(left)),button('Abonar',()=>{const v=prompt('Valor entregado a '+name+' en pesos, sin puntos. Saldo '+money(left));if(v!==null)return record(Number(v))}));
+   if(last?.ABONO>0){const undo=button('Corregir última entrega',()=>record(Number(last.ABONO),true));undo.className='minor';row.append(undo)}
+  }
+  head.textContent=lunes+' · '+(total?'Por entregar '+money(total):'Sin saldo pendiente');
+ }
 }
 el('corte').onsubmit = event => {
   event.preventDefault();
   const form = event.currentTarget;
   const p = {lunes:form.elements.lunes.value, pagoAlejandra:Number(form.elements.alejandra.value),
-    otrosGastos:Number(form.elements.gastos.value)};
+    otrosGastos:suma(pendientes(form.elements.lunes.value)),idsGastos:pendientes(form.elements.lunes.value).map(g=>g.ID_GASTO)};
   if (!confirm('¿Aprobar el corte del ' + p.lunes + ' con ' + money(p.pagoAlejandra) +
       ' para Alejandra y ' + money(p.otrosGastos) + ' en otros gastos?')) return;
   run(async () => {
