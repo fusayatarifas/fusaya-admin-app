@@ -3,7 +3,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--navy:#102a4c;--gold:#d4ad37;--ink:#142438;--paper:#f3f6f9;--line:#d7e0e9;--muted:#64748b;--red:#b42318;--green:#16794b}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.top{background:var(--navy);color:#fff;padding:16px max(16px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:800;letter-spacing:.04em}.brand small{display:block;font-weight:500;opacity:.76}.wrap{max-width:1120px;margin:auto;padding:20px}.hidden{display:none!important}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 5px 20px #102a4c0b}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.full{grid-column:1/-1}label{display:block;font-weight:650;font-size:13px;margin-bottom:5px}input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c7d2df;border-radius:10px;background:#fff;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #d4ad3766;border-color:var(--gold)}button,.btn{border:0;border-radius:10px;background:var(--navy);color:#fff;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}button.secondary{background:#edf2f7;color:var(--navy);border:1px solid var(--line)}button.gold{background:var(--gold);color:#142438}button:disabled{opacity:.55;cursor:wait}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tabs{display:flex;gap:8px;overflow:auto}.tabs button{white-space:nowrap}.tabs button.active{background:var(--gold);color:var(--ink)}.pilot-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.pilot-item{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);padding:14px}.pilot-item small{display:block;color:var(--muted)}.doc-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(100px,auto) minmax(100px,auto);gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.pill{border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;background:#edf2f7}.VIGENTE{color:var(--green)}.FALTA,.VENCIDO{color:var(--red);background:#fff0ee}.POR_VENCER{color:#895b00;background:#fff7dc}.muted{color:var(--muted)}.error{color:var(--red);white-space:pre-wrap}.success{color:var(--green)}.small{font-size:12px}.modal{position:fixed;inset:0;background:#08182cc9;display:grid;place-items:center;padding:16px}.modal>div{width:min(900px,100%);height:min(90vh,900px);background:white;border-radius:12px;overflow:auto}.modal header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}.modal iframe,.modal img{display:block;width:100%;height:calc(100% - 55px);object-fit:contain;border:0}.notice{padding:12px;background:#fff7dc;border-radius:10px;color:#624600}.loading{opacity:.65;pointer-events:none}@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.wrap{padding:12px}.top{padding:12px 16px}.doc-row{grid-template-columns:1fr auto}.doc-row input[type=date]{grid-column:1/-1}}
-#alertaDoc{width:100%;text-align:left;margin-bottom:14px;background:#fff1ce;color:#673914;border-left:5px solid #d4ad37}.editdate{margin-top:8px}.editdate summary{font-weight:650;cursor:pointer;color:#194b80}.editdate input{margin:6px 0;max-width:100%}.doc-row{overflow-wrap:anywhere}.doc-row button{margin:3px}.doc-row .small{min-width:0}@media(max-width:600px){.doc-row{grid-template-columns:minmax(0,1fr)}.doc-row .small:empty{display:none}}</style></head><body><header class="top"><div class="brand">FUSAYA MOTOS<small>Pilotos y documentos · acceso administrativo</small></div><div id="user"></div></header><section id="installBox25" style="margin:12px auto;padding:10px 16px;max-width:62rem;background:#fff;color:#102a4c;border-radius:12px">
+#alertaDoc{width:100%;text-align:left;margin-bottom:14px;background:#fff1ce;color:#673914;border-left:5px solid #d4ad37}.editdate{margin-top:8px}.editdate summary{font-weight:650;cursor:pointer;color:#194b80}.editdate input{margin:6px 0;max-width:100%}.doc-row{overflow-wrap:anywhere}.doc-row button{margin:3px}.doc-row .small{min-width:0}@media(max-width:600px){.doc-row{grid-template-columns:minmax(0,1fr)}.doc-row .small:empty{display:none}}#photos img{max-width:100%;max-height:240px;border-radius:8px;margin-top:8px}#uploadForm{scroll-margin-top:12px}#uploadForm input[type=file]{max-width:100%;min-width:0}#uploadForm .grid>*{min-width:0}</style></head><body><header class="top"><div class="brand">FUSAYA MOTOS<small>Pilotos y documentos · acceso administrativo</small></div><div id="user"></div></header><section id="installBox25" style="margin:12px auto;padding:10px 16px;max-width:62rem;background:#fff;color:#102a4c;border-radius:12px">
 <button type="button" id="install25" style="background:#102a4c;color:white;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer">Cómo instalar la aplicación</button>
 <p id="help25" hidden aria-live="polite" style="color:#102a4c;margin:8px 0">En Chrome o Edge, busca el icono de instalación junto a la dirección o la opción de instalar en el menú del navegador. En iPhone, abre Safari y elige Compartir → Añadir a pantalla de inicio. Si ya está instalada, ábrela desde tus aplicaciones.</p>
 </section>
@@ -35,7 +35,7 @@
 <section id="app" class="hidden"><nav class="tabs"><button class="active" data-page="list">Pilotos</button><button data-page="new">Nueva ficha</button><button data-page="exp">Vencimientos</button></nav><div id="notice" class="notice hidden"></div>
 <section id="page-list" class="card"><button id="alertaDoc" class="hidden" type="button"></button><div class="toolbar"><h1 style="margin-right:auto">Expedientes</h1><input id="search" placeholder="Buscar por código, alias o nombre" style="max-width:320px"></div><div id="pilots" class="pilot-list"></div></section>
 <section id="page-new" class="card hidden"><h1 id="formTitle">Registro rápido</h1><form id="pilotForm"><input name="codigo" type="hidden"><div class="grid"><div><label>Alias</label><input name="alias" required maxlength="40" placeholder="Camacho"></div><div><label for="whatsappEmpresa">WhatsApp de empresa</label><input id="whatsappEmpresa" type="tel" name="whatsapp" placeholder="300 123 4567" required inputmode="tel"></div></div><div id="extraPilot" class="grid hidden"><div><label>Nombres completos</label><input name="nombres" maxlength="80"></div><div><label>Apellidos completos</label><input name="apellidos" maxlength="80"></div><div><label>Contacto de emergencia 1 · nombre</label><input name="emergencia1Nombre" maxlength="80"></div><div><label>Contacto de emergencia 1 · teléfono</label><input name="emergencia1Telefono" inputmode="tel"></div><div><label>Contacto de emergencia 2 · nombre</label><input name="emergencia2Nombre" maxlength="80"></div><div><label>Contacto de emergencia 2 · teléfono</label><input name="emergencia2Telefono" inputmode="tel"></div><div><label>Fecha de ingreso</label><input name="fechaIngreso" type="date"></div><div><label>Estado</label><input value="Activo" disabled></div><div class="full"><label>Observaciones</label><textarea name="observaciones" rows="2" maxlength="500"></textarea></div></div><p class="small muted">El código se asigna automáticamente. Puedes completar los datos y subir documentos después desde el expediente.</p><div class="toolbar"><button class="gold" type="submit">Guardar ficha</button><button class="secondary" type="button" id="cancelEdit">Cancelar</button></div><p id="formMsg" aria-live="polite"></p></form></section>
-<section id="page-detail" class="card hidden"><div class="toolbar"><button class="secondary" id="back">← Volver</button><h1 id="detailTitle" style="margin-right:auto"></h1><button class="secondary" type="button" id="editPhone">Editar WhatsApp</button><button class="secondary" id="edit">Editar ficha</button></div><div id="detailInfo" class="grid"></div><h2>Documentos del expediente</h2><p class="small muted">Los documentos se guardan en Drive privado; solo los administradores habilitados pueden consultarlos.</p><div id="docList"></div><form id="uploadForm" class="card"><h3>Cargar o reemplazar documento</h3><div class="grid"><div><label>Tipo de documento</label><select name="tipo" required></select></div><div><label><span id="fileHint">Archivo</span></label><input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required></div><div class="expiryField hidden full"><label><span id="fechaHint">Fecha de vencimiento</span></label><input name="fechaVencimiento" type="date"></div></div><button class="gold" type="submit">Guardar documento</button><p class="small muted">Para cédula, licencia y tarjeta de propiedad, adjunta un PDF por documento con ambas caras visibles. Cada reemplazo conserva el archivo anterior en el expediente.</p><p id="uploadMsg" aria-live="polite"></p></form></section>
+<section id="page-detail" class="card hidden"><div class="toolbar"><button class="secondary" id="back">← Volver</button><h1 id="detailTitle" style="margin-right:auto"></h1><button class="secondary" type="button" id="editPhone">Editar WhatsApp</button><button class="secondary" id="edit">Editar ficha</button></div><div id="detailInfo" class="grid"></div><h2>Documentos del expediente</h2><p class="small muted">Los documentos se guardan en Drive privado; solo los administradores habilitados pueden consultarlos.</p><div id="docList"></div><form id="uploadForm" class="card"><h3>Cargar o reemplazar documento</h3><div class="grid"><div><label>Tipo de documento</label><select name="tipo" required></select></div><div><label>Cómo cargarlo<select id="modoDoc"><option value="archivo">Archivo escaneado</option><option value="fotos">Tomar o elegir fotos y crear PDF</option></select></label></div><div class="full hidden" id="photos"><p id="scanTip"></p><p class="small">Usa buena luz y encuadra las cuatro esquinas. Toca de nuevo el selector para cambiar una foto.</p><div class="grid"><label><span id="frontTitle">Frente</span><input type="file" name="frente" accept="image/*"><img id="preview-frente" alt="Vista previa" hidden></label><label id="backPhoto">2. Reverso<input type="file" name="reverso" accept="image/*"><img id="preview-reverso" alt="Vista previa del reverso" hidden></label></div></div><div><label><span id="fileHint">Archivo</span></label><input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required></div><div class="expiryField hidden full"><label><span id="fechaHint">Fecha de vencimiento</span></label><input name="fechaVencimiento" type="date"></div></div><button class="gold" type="submit">Guardar documento</button><p class="small muted">Para cédula, licencia y tarjeta de propiedad, adjunta un PDF por documento con ambas caras visibles. Cada reemplazo conserva el archivo anterior en el expediente.</p><p id="uploadMsg" aria-live="polite"></p></form></section>
 <section id="page-exp" class="card hidden"><h1>Vencimientos</h1><p class="muted">SOAT, tecnomecánica y licencias con fecha registrada. Los vencidos aparecen primero. Los avisos comienzan 30 días antes.</p><div id="expiries"></div></section></section></main>
 <div id="viewer" class="modal hidden"><div><header><strong id="viewName"></strong><button class="secondary" id="closeViewer">Cerrar</button></header><div id="viewBody" style="height:calc(100% - 55px)"></div></div></div>
 <script>
@@ -84,7 +84,7 @@ function docsFicha(){
  const badge=!present?'<span class="pill FALTA">Falta'+(prev.length?' una cara':'')+'</span>':doc?.fechaVencimiento?'':'<span class="pill VIGENTE">Cargado</span>';
  const edit=doc&&['SOAT','TECNOMECANICA','LICENCIA'].includes(t)?'<details class="editdate"><summary>'+(doc.fechaVencimiento?'Editar fecha':'Agregar vencimiento')+'</summary><form data-date="'+esc(doc.id)+'"><label>Fecha de vencimiento<input type="date" name="fecha" required value="'+esc(doc.fechaVencimiento||'')+'"></label><button>Guardar fecha</button><output role="status"></output></form></details>':'';
  const view=(d,title)=>'<button class="secondary" data-doc="'+esc(d.id)+'">'+title+'</button>';
- return '<div class="doc-row"><div><b>'+esc(labelsDoc[t]||pretty(t))+'</b><br>'+badge+(doc?.fechaVencimiento?'<span data-expiry="'+esc(doc.fechaVencimiento)+'">'+estadoDoc(doc.fechaVencimiento)+'</span>':'')+edit+'</div><div>'+(main?view(main,'Ver'):'')+prev.map(d=>view(d,(main?'Anterior · ':'')+(d.tipo.endsWith('_FRENTE')?'Frente':'Reverso'))).join('')+'</div><span class="small">'+esc(main?.nombre||'')+'</span></div>'
+ return '<div class="doc-row"><div><b>'+esc(labelsDoc[t]||pretty(t))+'</b><br>'+badge+(doc?.fechaVencimiento?'<span data-expiry="'+esc(doc.fechaVencimiento)+'">'+estadoDoc(doc.fechaVencimiento)+'</span>':'')+edit+'</div><div>'+(main?view(main,'Ver'):'')+prev.map(d=>view(d,(main?'Anterior · ':'')+(d.tipo.endsWith('_FRENTE')?'Frente':'Reverso'))).join('')+'</div><span class="small">'+esc(main?.nombre||'')+'<br><button class="secondary" data-change="'+esc(t)+'">'+(main||prev.length?'Reemplazar':'Cargar')+'</button></span></div>'
  }).join('');
  document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>viewDoc(b.dataset.doc));
  document.querySelectorAll('[data-date]').forEach(f=>f.onsubmit=async e=>{
@@ -92,9 +92,63 @@ function docsFicha(){
  try{await call('setExpiry',{id:f.dataset.date,fecha:f.fecha.value});state=await call('init');render();if(currentPilot?.CODIGO===code&&!document.getElementById('page-detail').classList.contains('hidden')){currentPilot=state.pilotos.find(p=>p.CODIGO===code);docsFicha();document.getElementById('uploadMsg').textContent='Fecha actualizada.'}}
  catch(err){out.textContent=err.message}finally{btn.disabled=false}
  });
+ document.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{form.tipo.value=b.dataset.change;form.tipo.onchange();form.scrollIntoView({block:'start'});mode.focus({preventScroll:true})});
  form.tipo.onchange=()=>{form.file.value='';form.fechaVencimiento.value='';expiryVisibility()};expiryVisibility()
 }
+function armarPDF(pages){
+ const blocks=[],offsets=[0],enc=new TextEncoder();let size=0;
+ const add=x=>{const b=typeof x==='string'?enc.encode(x):x;blocks.push(b);size+=b.length};
+ const obj=(n,s)=>{offsets[n]=size;add(n+' 0 obj\n'+s+'\n')};
+ add('%PDF-1.4\n%âãÏÓ\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>\nendobj');
+ obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>\nendobj');
+ pages.forEach(({w,h,bytes},i)=>{
+  const n=3+i*3,W=w>h?842:595,H=w>h?595:842,k=Math.min((W-40)/w,(H-40)/h),x=Math.round(w*k),y=Math.round(h*k);
+  obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Img '+(n+1)+' 0 R >> >> /Contents '+(n+2)+' 0 R >>\nendobj');
+  obj(n+1,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream');add(bytes);add('\nendstream\nendobj\n');
+  const draw='q '+x+' 0 0 '+y+' '+(W-x)/2+' '+(H-y)/2+' cm /Img Do Q\n';
+  obj(n+2,'<< /Length '+draw.length+' >>\nstream');add(draw+'endstream\nendobj\n')
+ });
+ const pos=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');offsets.slice(1).forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
+ add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF\n');return new Blob(blocks,{type:'application/pdf'})
+}
+const upload=document.getElementById('uploadForm'),mode=document.getElementById('modoDoc');
+const sides=['frente','reverso'];
+function clearPhoto(id){
+ const img=document.getElementById('preview-'+id);if(img.src)URL.revokeObjectURL(img.src);img.removeAttribute('src');img.hidden=true;
+ upload.elements[id].value='';upload.elements[id].required=false;
+}
+function chooseMode(){
+ const photos=mode.value==='fotos',two=dobles.includes(upload.tipo.value);
+ upload.file.required=!photos;upload.file.disabled=photos;upload.file.parentElement.classList.toggle('hidden',photos);
+ document.getElementById('photos').classList.toggle('hidden',!photos);
+ document.getElementById('backPhoto').classList.toggle('hidden',!two);
+ document.getElementById('frontTitle').textContent=two?'1. Frente':'Foto del documento';
+ document.getElementById('scanTip').textContent=two?'Incluye las dos caras. Se guardarán en un solo PDF.':'La foto se guardará como PDF.';
+ for(const id of sides){clearPhoto(id);upload.elements[id].required=photos&&(id==='frente'||two)}
+ upload.file.value='';document.getElementById('uploadMsg').textContent='';
+}
+mode.onchange=chooseMode;
+for(const id of sides)upload.elements[id].onchange=e=>{
+ const img=document.getElementById('preview-'+id);if(img.src)URL.revokeObjectURL(img.src);
+ const file=e.target.files[0];img.hidden=!file;if(file)img.src=URL.createObjectURL(file)
+};
+async function convertirFotos(files,tipo){
+ const pages=[];
+ for(const file of files){
+  const img=new Image(),url=URL.createObjectURL(file);
+  try{
+   img.src=url;await img.decode();
+   const k=Math.min(1,2200/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
+   const w=canvas.width=Math.max(1,Math.round(img.naturalWidth*k)),h=canvas.height=Math.max(1,Math.round(img.naturalHeight*k));
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));if(!blob)throw Error();
+   pages.push({w,h,bytes:new Uint8Array(await blob.arrayBuffer())});canvas.width=1;canvas.height=1
+  }catch{throw Error('No se pudo leer la foto. Prueba con JPG, PNG o un PDF escaneado.')}finally{URL.revokeObjectURL(url)}
+ }
+ return new File([armarPDF(pages)],tipo+'.pdf',{type:'application/pdf'})
+}
 function expiryVisibility(){
+ chooseMode();
  const f=document.getElementById('uploadForm'),t=f.tipo.value,pdf=dobles.includes(t),required=['SOAT','TECNOMECANICA'].includes(t);
  f.file.accept=pdf?'application/pdf,.pdf':'application/pdf,image/jpeg,image/png';
  document.getElementById('fileHint').textContent=pdf?'Un PDF con frente y reverso (máx. 8 MB)':'PDF, JPG o PNG (máx. 8 MB)';
@@ -104,7 +158,22 @@ function expiryVisibility(){
 let hoyDocs=hoyBogota();
 function revisarDia(){if(state&&hoyDocs!==hoyBogota()){hoyDocs=hoyBogota();render();document.querySelectorAll('[data-expiry]').forEach(b=>b.innerHTML=estadoDoc(b.dataset.expiry))}}
 document.addEventListener('visibilitychange',revisarDia);setInterval(revisarDia,60000);
-document.getElementById('uploadForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,f=form.file.files[0],msg=document.getElementById('uploadMsg');if(!f)return;const code=currentPilot.CODIGO,tipo=form.tipo.value,fechaVencimiento=form.fechaVencimiento.value,submit=form.querySelector('button[type=submit]');if(dobles.includes(tipo)&&f.type!=='application/pdf'){msg.textContent='Selecciona un PDF con ambas caras.';return}if(dobles.includes(tipo)&&!confirm('¿El PDF de '+labelsDoc[tipo]+' de '+code+' contiene el frente y el reverso legibles?'))return;submit.disabled=true;msg.className='';msg.textContent='Preparando archivo…';try{const data=await fileData(f);msg.textContent='Guardando documento de forma privada…';await call('uploadDocument',{codigo:code,tipo,fileName:f.name,mimeType:f.type,data,fechaVencimiento});state=await call('init');render();if(currentPilot?.CODIGO!==code||document.getElementById("page-detail").classList.contains("hidden"))return;openPilot(code);msg.className='success';document.getElementById('uploadMsg').textContent='Documento guardado.';form.reset();expiryVisibility();}catch(err){msg.className='error';msg.textContent=err.message;}finally{submit.disabled=false}};
+upload.onsubmit=async e=>{
+ e.preventDefault();const form=upload,msg=document.getElementById('uploadMsg'),code=currentPilot.CODIGO,tipo=form.tipo.value,fechaVencimiento=form.fechaVencimiento.value,submit=form.querySelector('button[type=submit]'),photos=mode.value==='fotos',two=dobles.includes(tipo);
+ if(submit.disabled)return;
+ let f=form.file.files[0];const files=sides.slice(0,two?2:1).map(id=>form.elements[id].files[0]);
+ if(photos&&files.some(file=>!file))return;
+ if(!photos&&(!f||(two&&f.type!=='application/pdf'))){msg.textContent='Selecciona un PDF con ambas caras.';return}
+ if(!confirm('¿Guardar '+labelsDoc[tipo]+' de '+code+'? '+(two?'Comprueba que se lean el frente y el reverso. ':'')+(fechaVencimiento?'Vence el '+fechaBonita(fechaVencimiento):'')))return;
+ submit.disabled=true;msg.className='';msg.textContent='Preparando documento…';
+ try{
+  if(photos)f=await convertirFotos(files,tipo);
+  const data=await fileData(f);msg.textContent='Guardando documento…';
+  await call('uploadDocument',{codigo:code,tipo,fileName:f.name,mimeType:f.type,data,fechaVencimiento});
+  state=await call('init');render();if(currentPilot?.CODIGO!==code||document.getElementById('page-detail').classList.contains('hidden'))return;
+  openPilot(code);msg.className='success';msg.textContent='Documento guardado.';document.getElementById('docList').scrollIntoView()
+ }catch(err){msg.className='error';msg.textContent=err.message}finally{submit.disabled=false}
+};
 function fileData(f){if(f.size>8*1024*1024)return Promise.reject(new Error('El archivo supera 8 MB.'));return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(new Error('No se pudo leer el archivo.'));r.readAsDataURL(f);});}
 document.getElementById('pilotForm').onsubmit=async e=>{
  e.preventDefault();
