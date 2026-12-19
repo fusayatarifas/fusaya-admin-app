@@ -1,0 +1,3 @@
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate'&&e.request.url.startsWith(self.registration.scope))e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tarifas Admin</title><h1>FUSAYA · Tarifas</h1><p>Necesitas conexión para consultar o modificar tarifas.</p><a href="./">Reintentar</a></html>',{headers:{'Content-Type':'text/html;charset=utf-8'}})))})
