@@ -9,15 +9,34 @@ async function refresh(){
  if(id!==sequence)return;
  state=next;
  const select=el('pilots'),prev=select.value;
- const visible=state.pilotos.filter(p=>p.ESTADO==='ACTIVO'||state.cargos.some(c=>c.CODIGO_PILOTO===p.CODIGO)||state.pagos.some(c=>c.CODIGO_PILOTO===p.CODIGO));
+ const visible=state.pilotos.slice();
  visible.sort((a,b)=>a.CODIGO.localeCompare(b.CODIGO,'es',{numeric:true}));
- select.replaceChildren(new Option(visible.length?'Selecciona un piloto':'Sin pilotos registrados',''),...visible.map(p=>new Option(p.CODIGO+(p.ESTADO==='ACTIVO'?'':' · Archivado'),p.CODIGO)));
+ select.replaceChildren(new Option(visible.length?'Selecciona un piloto':'Sin pilotos registrados',''),...visible.map(p=>new Option(p.CODIGO+' · '+statusLabel(p),p.CODIGO)));
  select.value=visible.some(p=>p.CODIGO===prev)?prev:'';
- if(el('totalPilotos'))el('totalPilotos').textContent='Pilotos activos en el registro: '+visible.filter(p=>p.ESTADO==='ACTIVO').length;
+ if(el('totalPilotos'))renderRoster(visible);
  el('panel').hidden=false;render();mostrarCortes();if(el("weekBox"))weeklyView();
 }
 function operacionActiva(){return !!state&&(!state.inicioOperativo||state.hoy>=state.inicioOperativo)}
-function canCharge(){return operacionActiva()&&!!state?.pilotos.some(p=>p.CODIGO===el('pilots').value&&p.ESTADO==='ACTIVO')}
+const statusNames={ACTIVO:'🟢 Activo',EN_MORA:'🟡 En mora',INACTIVO:'🔴 Inactivo',REINGRESO_PENDIENTE:'🟠 Reingreso pendiente',REACTIVADO:'🟢 Reactivado',ARCHIVADO:'⚪ Archivado'};
+function statusKey(p){return p?.ESTADO_OPERATIVO||(p?.ESTADO==='ACTIVO'?'ACTIVO':'ARCHIVADO')}
+function statusLabel(p){return statusNames[statusKey(p)]||'Sin estado'}
+function canRide(p){return p?.PUEDE_RODAR===true||(!p?.ESTADO_OPERATIVO&&p?.ESTADO==='ACTIVO')}
+function selectedPilot(){return state?.pilotos.find(p=>p.CODIGO===el('pilots').value)}
+function canCharge(){const p=selectedPilot(),k=el('concept').value;return operacionActiva()&&!!p&&!!k&&(k==='REINGRESO'?p.PUEDE_REINGRESAR===true:canRide(p))}
+function renderRoster(visible=state.pilotos.slice().sort((a,b)=>a.CODIGO.localeCompare(b.CODIGO,'es',{numeric:true}))){
+ const counts=Object.fromEntries(Object.keys(statusNames).map(k=>[k,visible.filter(p=>statusKey(p)===k).length]));
+ el('totalPilotos').textContent=visible.length+' registrados · '+visible.filter(canRide).length+' habilitados para rodar';
+ const stats=el('pilotStats');if(stats)stats.replaceChildren(...Object.entries(statusNames).map(([k,label])=>{const b=document.createElement('button');b.type='button';b.className='status-filter';b.textContent=label+' · '+counts[k];b.onclick=()=>{el('pilotStatusFilter').value=k;el('pilotRoster').open=true;draw()};return b}));
+ function draw(){const list=el('pilotRosterList'),filter=el('pilotStatusFilter').value,q=el('pilotSearch').value.toLocaleLowerCase('es').trim();const rows=visible.filter(p=>(!filter||statusKey(p)===filter)&&(!q||(p.CODIGO+' '+p.ALIAS).toLocaleLowerCase('es').includes(q)));list.replaceChildren();if(!rows.length)put(list,'p','No hay pilotos con ese filtro.');for(const p of rows){const row=put(list,'div','');row.className='roster-row';const main=put(row,'div','');put(main,'strong',p.CODIGO+' · '+p.ALIAS);put(main,'small',statusLabel(p)+(Number(p.DEUDA_RODAMIENTOS)>0?' · Saldo de rodamiento '+money(p.DEUDA_RODAMIENTOS):''));const open=put(row,'button','Ver ficha');open.type='button';open.onclick=()=>{el('pilots').value=p.CODIGO;toggleAmount(true);render();el('pilotState').scrollIntoView({block:'center'});};}}
+ el('pilotStatusFilter').onchange=draw;el('pilotSearch').oninput=draw;draw();
+}
+function pilotStateUI(p){const box=el('pilotState');box.replaceChildren();if(!p){put(box,'p','Selecciona un piloto para consultar su estado.');return;}
+ put(box,'strong',statusLabel(p));put(box,'p','Saldo pendiente de rodamiento: '+money(Number(p.DEUDA_RODAMIENTOS)||0));
+ if(statusKey(p)==='EN_MORA')put(box,'p','El piloto está en mora, pero sigue habilitado hasta que un administrador lo suspenda.');
+ if(['INACTIVO','REINGRESO_PENDIENTE'].includes(statusKey(p))){put(box,'small','Suspensión: '+p.MOTIVO_SUSPENSION+' · '+p.FECHA_SUSPENSION);put(box,'p',statusKey(p)==='INACTIVO'?'Crea un cobro de reingreso. El piloto seguirá inactivo hasta confirmar su pago.':'Reingreso creado. El piloto volverá a estar habilitado únicamente cuando confirmes su pago.');}
+ if(statusKey(p)==='ARCHIVADO')put(box,'p','Ficha archivada en Pilotos y Documentos. No se puede generar un cobro.');
+ if(p.ESTADO_OPERATIVO&&canRide(p)){const suspend=button('Suspender piloto',async()=>{const motivo=prompt('Motivo de suspensión de '+p.CODIGO+':','Rodamiento pendiente');if(motivo===null||!motivo.trim())return;if(!confirm('¿Suspender a '+p.CODIGO+'? No recibirá nuevos rodamientos y necesitará un reingreso confirmado para volver a estar habilitado. Los documentos y el historial se conservarán.'))return;await save26('suspender',{codigo:p.CODIGO,previous:p.ID_SUSPENSION||'',motivo:motivo.trim()})});suspend.className='minor';box.append(suspend);}
+}
 function enter(response){session=response.credential;run(refresh);}
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(fn);return b;}
 const labels={INSCRIPCION:'Inscripción · rodamiento',REINGRESO:'Reingreso · rodamiento',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
@@ -76,24 +95,29 @@ function canjesUI(records,code){
  select.onchange=draw;draw()
 }
 function render(){
- const last=el('concept').value;el('concept').replaceChildren(...['RODAMIENTO','INSCRIPCION','REINGRESO','SANCION_LEVE','SANCION_GRAVE'].map(k=>new Option(labels[k]+' · '+(variable(k)?'valor al cobrar':money(price(k))),k)));if(labels[last])el('concept').value=last;
+ const p=selectedPilot(),last=el('concept').value,concepts=p?.PUEDE_REINGRESAR?['REINGRESO']:canRide(p)?['RODAMIENTO','INSCRIPCION','SANCION_LEVE','SANCION_GRAVE']:[];
+ el('concept').replaceChildren(...(concepts.length?concepts.map(k=>new Option(labels[k]+' · '+(variable(k)?'valor al cobrar':money(price(k))),k)):[new Option('Sin cobros disponibles','')]));
+ if(concepts.includes(last))el('concept').value=last;
+ pilotStateUI(p);
  toggleAmount(false);el('charge').disabled=!canCharge();
 
  const code=el('pilots').value;const records=state.cargos.filter(c=>c.CODIGO_PILOTO===code);
- canjesUI(records,code);
- el('history').replaceChildren(...records.reverse().map(c=>{const a=document.createElement('article');a.textContent=c.FECHA_CARGO+' · '+(labels[c.CONCEPTO]||c.CONCEPTO)+' · '+money(c.VALOR)+' · '+(c.ESTADO==='CUBIERTO_TARJETAS'?'Cubierto con tarjetas':c.ESTADO);
+ if(p&&canRide(p))canjesUI(records,code);else{el('cards').replaceChildren();put(el('cards'),'p','Los descuentos de rodamiento están disponibles para pilotos habilitados.');}
+ el('history').replaceChildren(...records.reverse().map(c=>{const a=document.createElement('article');a.textContent=c.FECHA_CARGO+' · '+(labels[c.CONCEPTO]||c.CONCEPTO)+' · '+money(c.VALOR)+' · '+({'CUBIERTO_TARJETAS':'Cubierto con tarjetas','CUBIERTO_REINGRESO':'Cubierto por reingreso','ANULADO':'Anulado','PAGADO':'Pagado','ABIERTO':'Pendiente'}[c.ESTADO]||c.ESTADO);
  if(c.CONCEPTO==='RODAMIENTO'){
   put(a,'p','Lunes '+c.PERIODO_LUNES+' · Tarjetas '+money(c.CREDITO_TARJETA)+' · Saldo '+money(c.SALDO));
   for(const t of state.tarjetas.filter(t=>t.APLICADO_A_CARGO===c.ID_CARGO))put(a,'small',detalleCanje(t))
  }
  if(c.ESTADO==='ABIERTO'){
  if(state.pagos.some(p=>p.ID_CARGO===c.ID_CARGO&&p.ESTADO==='PENDIENTE')){a.append(' · En revisión');return a;}
- addMessage(a,c,code);
+ if(c.CONCEPTO==='RODAMIENTO'&&!canRide(p)){put(a,'small','Suspendido: el enlace de rodamiento no admite nuevos reportes.');}else addMessage(a,c,code);
+ if(c.CONCEPTO==='REINGRESO'&&c.ID_SUSPENSION){const cancel=button('Anular reingreso sin pago',async()=>{if(confirm('¿Anular este cobro de reingreso? El piloto seguirá inactivo y podrás generar otro.'))await save26('anularReingreso',{id:c.ID_CARGO})});cancel.className='minor';a.append(cancel);}
  }return a;}));
  for(const p of state.pagos.filter(p=>p.CODIGO_PILOTO===code)){const a=document.createElement('p');a.textContent=p.FECHA_REPORTE+' · '+p.MEDIO+' · '+money(p.VALOR)+' · '+p.ESTADO;el('history').append(a);}
  el('pending').replaceChildren(...state.pagos.filter(p=>p.ESTADO==='PENDIENTE').map(p=>{const a=document.createElement('article');a.textContent=p.CODIGO_PILOTO+' · '+money(p.VALOR)+' · '+p.MEDIO+' '+p.ADMIN_RECEPTOR;
  if(p.DRIVE_FILE_ID)a.append(button('Ver comprobante',async()=>{const d=await request('receipt',{id:p.ID_PAGO},session);const img=document.createElement('img');img.alt='Comprobante';img.src='data:'+d.mime+';base64,'+d.data;a.append(img);}));
- for(const [label,aprobar] of [['Confirmar pago',true],['Rechazar',false]])a.append(button(label,async()=>{if(!confirm(label+' de '+p.CODIGO_PILOTO+'?'))return;await request('review',{id:p.ID_PAGO,aprobar},session);await refresh();}));return a;}));}
+ const cargo=state.cargos.find(c=>c.ID_CARGO===p.ID_CARGO);if(cargo?.CONCEPTO==='REINGRESO')put(a,'p','Reingreso: confirmar el pago habilita al piloto y cierra sus rodamientos pendientes sin registrarlos como ingreso.');
+ for(const [label,aprobar] of [['Confirmar pago',true],['Rechazar',false]])a.append(button(label,async()=>{if(!confirm(label+' de '+p.CODIGO_PILOTO+'?'+(aprobar&&cargo?.CONCEPTO==='REINGRESO'?' Se reactivará al piloto y los rodamientos pendientes quedarán cubiertos por el reingreso.':'')))return;await request('review',{id:p.ID_PAGO,aprobar},session);await refresh();}));return a;}));}
 
 if(el('pilot'))el('pilot').closest('section').hidden=true;
 if(el('actualizar'))el('actualizar').onclick=()=>run(refresh);
@@ -113,7 +137,7 @@ function toggleAmount(clear){
  el('manualBox').hidden=!variable(el('concept').value);
  if(clear)el('amount').value='';
 }
-el('concept').onchange=()=>toggleAmount(true);
+el('concept').onchange=()=>{toggleAmount(true);el('charge').disabled=!canCharge()};
 el('pilots').onchange=()=>{toggleAmount(true);render()};
 function put(parent,tag,s){const x=document.createElement(tag);x.textContent=s;parent.append(x);return x}
 function pendientes(lunes){return (state.gastos||[]).filter(g=>!g.CORTE&&!g.ANULADO&&(!lunes||g.FECHA<=lunes))}
@@ -225,14 +249,14 @@ el('corte').onsubmit = event => {
 
 function addMessage(a,c,code){
  const pilot=state.pilotos.find(p=>p.CODIGO===code),number=String(pilot.WHATSAPP);
- const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,...(Number(c.CREDITO_TARJETA)>0?['Rodamiento: '+money(c.VALOR),'Descuento por tarjetas: '+money(c.CREDITO_TARJETA)]:[]),'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'','*¿Cómo reportar el pago?*','🏦 *Transferencia:* Envía el total a la llave indicada. Abre tu enlace, elige TRANSFERENCIA, adjunta una foto o captura del comprobante (JPG/PNG) y pulsa Enviar reporte.','💵 *Efectivo:* Entrega el total a un administrador autorizado. Abre tu enlace, elige EFECTIVO, selecciona quién recibió el dinero y pulsa Enviar reporte.','','Tu pago quedará pendiente hasta que la administración lo confirme.','🔗 *Tu enlace personal de pago:*',c.ENLACE_PAGO,'No compartas este enlace con otras personas.'].join('\n');
+ const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,...(Number(c.CREDITO_TARJETA)>0?['Rodamiento: '+money(c.VALOR),'Descuento por tarjetas: '+money(c.CREDITO_TARJETA)]:[]),'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'','*¿Cómo reportar el pago?*','🏦 *Transferencia:* Envía el total a la llave indicada. Abre tu enlace, elige TRANSFERENCIA, adjunta una foto o captura del comprobante (JPG/PNG) y pulsa Enviar reporte.','💵 *Efectivo:* Entrega el total a un administrador autorizado. Abre tu enlace, elige EFECTIVO, selecciona quién recibió el dinero y pulsa Enviar reporte.','','Tu pago quedará pendiente hasta que la administración lo confirme.',...(c.CONCEPTO==='REINGRESO'?['Tu estado seguirá inactivo hasta que un administrador confirme el reingreso.']:[]),'🔗 *Tu enlace personal de pago:*',c.ENLACE_PAGO,'No compartas este enlace con otras personas.'].join('\n');
  const link=document.createElement('a');link.textContent='Enviar por WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/'+(number.length===10?'57':'')+number+'?text='+encodeURIComponent(message);
  a.append(document.createElement('br'),link,button('Copiar mensaje',async()=>{await navigator.clipboard.writeText(message);link.textContent='Copiado · Abrir WhatsApp';}));
 }
 const rateNames=['RODAMIENTO','SANCION_LEVE','SANCION_GRAVE'];
 let dirtyRates=false,baseRates,working=false;
 function weeklyPlan(){
- const active=state.pilotos.filter(p=>p.ESTADO==='ACTIVO').map(p=>p.CODIGO).sort();
+ const active=state.pilotos.filter(canRide).map(p=>p.CODIGO).sort();
  const missing=[],ready=[];
  for(const code of active){
   const c=state.cargos.find(c=>c.CODIGO_PILOTO===code&&c.PERIODO_LUNES===state.week&&c.ESTADO!=='ANULADO'&&['RODAMIENTO','INSCRIPCION','REINGRESO'].includes(c.CONCEPTO));
@@ -243,7 +267,7 @@ function weeklyPlan(){
 }
 function weeklyView(){
  const {active,missing,ready}=weeklyPlan();
- el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: lunes '+state.inicioOperativo+' · '+active.length+' pilotos activos. La generación de cobros se habilitará ese día.':'Lunes '+state.week+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' activos · '+missing.length+' por generar · '+ready.length+(ready.length===1?' mensaje disponible':' mensajes disponibles');
+ el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: lunes '+state.inicioOperativo+' · '+active.length+' pilotos habilitados. La generación de cobros se habilitará ese día.':'Lunes '+state.week+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' habilitados · '+missing.length+' por generar · '+ready.length+(ready.length===1?' mensaje disponible':' mensajes disponibles');
  el('generate').disabled=working||!operacionActiva()||!active.length||!state.week;
  el('weeklyList').replaceChildren(...ready.map(c=>{
   const a=document.createElement('article');
