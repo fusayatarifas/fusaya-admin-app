@@ -21,12 +21,70 @@ function enter(response){session=response.credential;run(refresh);}
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(fn);return b;}
 const labels={INSCRIPCION:'Inscripción · rodamiento',REINGRESO:'Reingreso · rodamiento',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
 function price(k){return Number(state.rates?.[k.startsWith('SANCION_')?k:'RODAMIENTO'])}
+function tarjetasCorte(lunes){
+ return (state.tarjetas||[]).filter(t=>t.PERIODO_LUNES&&t.PERIODO_LUNES<=lunes&&!state.cortes.some(c=>c.LUNES_CIERRE>=t.PERIODO_LUNES))
+}
+function detalleCanje(t){
+ return (t.ESTADO==='REVERSO'?'Corrección':'Canje')+' · '+t.CODIGO_PILOTO+' · '+Math.abs(t.SERVICIOS)+' × '+money(t.UNITARIO)+' · '+money(t.VALOR)+' · '+t.FECHA_HORA+' · '+t.REGISTRADO_POR+(t.REFERENCIA?' · '+t.REFERENCIA:'')
+}
+function elegible(c){
+ return c.CONCEPTO==='RODAMIENTO'&&['ABIERTO','CUBIERTO_TARJETAS'].includes(c.ESTADO)&&!state.cortes.some(x=>x.LUNES_CIERRE>=c.PERIODO_LUNES)&&!state.pagos.some(x=>x.ID_CARGO===c.ID_CARGO&&['PENDIENTE','CONFIRMADO'].includes(x.ESTADO))
+}
+function canjesUI(records,code){
+ const box=el('cards');if(!box)return;
+ const prev=el('chooseWeek')?.value;box.replaceChildren();
+ put(box,'h3','Tarjetas de fidelización');
+ if(!code)return put(box,'p','Selecciona arriba al piloto que realizó el servicio.');
+ const open=records.filter(elegible).sort((a,b)=>b.PERIODO_LUNES.localeCompare(a.PERIODO_LUNES));
+ if(!open.length)return put(box,'p','Sin rodamientos disponibles. Primero crea el rodamiento de la semana. Si existe un pago en revisión o un corte cerrado, no se puede descontar.');
+ const label=put(box,'label','Rodamiento de '+code+' · lunes del periodo');
+ const select=put(label,'select','');select.id='chooseWeek';
+ for(const c of open)select.add(new Option(c.PERIODO_LUNES+' · Saldo '+money(c.SALDO),c.ID_CARGO));
+ if(open.some(c=>c.ID_CARGO===prev))select.value=prev;
+ const area=put(box,'div','');
+ function draw(){
+  area.replaceChildren();const c=open.find(x=>x.ID_CARGO===select.value),saldo=Number(c.SALDO);
+  const events=state.tarjetas.filter(t=>t.APLICADO_A_CARGO===c.ID_CARGO),last=events.at(-1);
+  const data={codigo:code,cargo:c.ID_CARGO,lunes:c.PERIODO_LUNES,saldo,previous:last?.ID_CREDITO||''};
+  put(area,'p','Rodamiento '+money(c.VALOR)+' · Descuento acumulado '+money(c.CREDITO_TARJETA)+' · Saldo '+money(saldo));
+  if(saldo>0){
+   const f=put(area,'form','');
+   f.innerHTML='<label>Servicios verificados (10 tarjetas por servicio)<input name="cantidad" type="number" inputmode="numeric" min="1" step="1" value="1" required></label><label>Valor por servicio (COP)<input name="unitario" type="number" inputmode="numeric" min="1" step="1" required placeholder="Ej. 5000"></label><label>Referencia (opcional)<input name="referencia" maxlength="90" placeholder="Ej. entrega del martes"></label><output aria-live="polite"></output><label><input type="checkbox" required name="verificado"> Revisé las tarjetas de este piloto</label><button>Registrar descuento</button>';
+   const btn=f.querySelector('button'),out=f.querySelector('output');
+   const calc=()=>{
+    const cantidad=Number(f.elements.cantidad.value),unitario=Number(f.elements.unitario.value),total=cantidad*unitario;
+    const valid=[cantidad,unitario,total].every(v=>Number.isSafeInteger(v)&&v>0);
+    btn.disabled=!valid||total>saldo||!f.elements.verificado.checked;
+    out.textContent=!valid?'Escribe el valor en pesos.':total>saldo?'El descuento supera el saldo. Revisa el valor o la cantidad.':cantidad*10+' tarjetas · Descuento '+money(total)+' · Saldo final '+money(saldo-total);
+    return {cantidad,unitario,total}
+   };
+   f.oninput=calc;calc();
+   f.onsubmit=e=>{
+    e.preventDefault();const {cantidad,unitario,total}=calc();
+    if(btn.disabled||saving||!confirm(code+' · Semana del '+data.lunes+'\n¿Descontar '+money(total)+' por '+cantidad+' servicio(s)?\nSaldo a pagar '+money(saldo-total)))return;
+    btn.disabled=true;
+    run(()=>save26('tarjeta',{...data,id:'tc'+crypto.randomUUID(),cantidad,unitario,referencia:f.elements.referencia.value,verificado:true})).finally(()=>{if(btn.isConnected)calc()})
+   };
+  }else put(area,'strong','Rodamiento cubierto con tarjetas. No queda saldo por cobrar.');
+  if(last?.ESTADO==='APLICADO'){
+   const undo=button('Anular último descuento de '+money(last.VALOR),async()=>{
+    if(confirm('¿Revertir el último descuento de '+code+' del '+data.lunes+' por '+money(last.VALOR)+'?'))await save26('tarjeta',{...data,anular:true,id:'tc'+crypto.randomUUID()})
+   });undo.className='minor';area.append(undo)
+  }
+ }
+ select.onchange=draw;draw()
+}
 function render(){
  const last=el('concept').value;el('concept').replaceChildren(...['RODAMIENTO','INSCRIPCION','REINGRESO','SANCION_LEVE','SANCION_GRAVE'].map(k=>new Option(labels[k]+' · '+(variable(k)?'valor al cobrar':money(price(k))),k)));if(labels[last])el('concept').value=last;
  toggleAmount(false);el('charge').disabled=!canCharge();
 
  const code=el('pilots').value;const records=state.cargos.filter(c=>c.CODIGO_PILOTO===code);
- el('history').replaceChildren(...records.reverse().map(c=>{const a=document.createElement('article');a.textContent=c.FECHA_CARGO+' · '+(labels[c.CONCEPTO]||c.CONCEPTO)+' · '+money(c.VALOR)+' · '+c.ESTADO;
+ canjesUI(records,code);
+ el('history').replaceChildren(...records.reverse().map(c=>{const a=document.createElement('article');a.textContent=c.FECHA_CARGO+' · '+(labels[c.CONCEPTO]||c.CONCEPTO)+' · '+money(c.VALOR)+' · '+(c.ESTADO==='CUBIERTO_TARJETAS'?'Cubierto con tarjetas':c.ESTADO);
+ if(c.CONCEPTO==='RODAMIENTO'){
+  put(a,'p','Lunes '+c.PERIODO_LUNES+' · Tarjetas '+money(c.CREDITO_TARJETA)+' · Saldo '+money(c.SALDO));
+  for(const t of state.tarjetas.filter(t=>t.APLICADO_A_CARGO===c.ID_CARGO))put(a,'small',detalleCanje(t))
+ }
  if(c.ESTADO==='ABIERTO'){
  if(state.pagos.some(p=>p.ID_CARGO===c.ID_CARGO&&p.ESTADO==='PENDIENTE')){a.append(' · En revisión');return a;}
  addMessage(a,c,code);
@@ -60,6 +118,8 @@ function put(parent,tag,s){const x=document.createElement(tag);x.textContent=s;p
 function pendientes(lunes){return (state.gastos||[]).filter(g=>!g.CORTE&&!g.ANULADO&&(!lunes||g.FECHA<=lunes))}
 function suma(gs){return gs.reduce((s,g)=>s+Number(g.VALOR),0)}
 function totalizar(){
+ const date=el('corte').elements.lunes.value;
+ if(el('cardSum'))el('cardSum').textContent=date?'Descuentos por tarjetas: '+money(suma(tarjetasCorte(date)))+' · Ya reflejados en los saldos.':'';
  const lunes=el('corte').elements.lunes.value,gs=pendientes(lunes);
  el('sum').textContent=lunes?gs.length+' gastos incluidos hasta el '+lunes+' · '+money(suma(gs)):'Selecciona el lunes para ver el total de gastos incluido.';
 }
@@ -108,6 +168,9 @@ function mostrarCortes(){
   const head=put(d,'summary','');let total=0;
   put(d,'small','Aprobó '+c.APROBADO_POR+' · '+c.FECHA_APROBACION);
   put(d,'p','Ingresos '+money(c.INGRESOS_CONFIRMADOS)+' · Gastos '+money(c.OTROS_GASTOS)+' · Alejandra '+money(c.PAGO_ALEJANDRA)+' · Resultado '+money(c.UTILIDAD_REPARTIBLE));
+  const ids=String(c.CREDITOS_INCLUIDOS||'').split(',');
+  put(d,'p','Descuentos por tarjetas '+money(c.DESCUENTO_TARJETAS||0)+' · Ya aplicados al rodamiento');
+  for(const t of state.tarjetas.filter(x=>ids.includes(x.ID_CREDITO)))put(d,'small',detalleCanje(t));
   for(const g of state.gastos.filter(g=>g.CORTE===lunes))detalleGasto(d,g);
   for(const [beneficiario,name] of Object.entries({DAVID:'David',CARLITOS:'Carlitos',COY:'Coy',DANIEL:'Daniel',PAGO_ALEJANDRA:'Alejandra'})){
    const events=state.entregas.filter(e=>e.LUNES_CIERRE===lunes&&e.BENEFICIARIO===beneficiario),last=events.at(-1);
@@ -132,9 +195,9 @@ el('corte').onsubmit = event => {
   event.preventDefault();
   const form = event.currentTarget;
   const p = {lunes:form.elements.lunes.value, pagoAlejandra:Number(form.elements.alejandra.value),
-    otrosGastos:suma(pendientes(form.elements.lunes.value)),idsGastos:pendientes(form.elements.lunes.value).map(g=>g.ID_GASTO)};
+    idsTarjetas:tarjetasCorte(form.elements.lunes.value).map(t=>t.ID_CREDITO),otrosGastos:suma(pendientes(form.elements.lunes.value)),idsGastos:pendientes(form.elements.lunes.value).map(g=>g.ID_GASTO)};
   if (!confirm('¿Aprobar el corte del ' + p.lunes + ' con ' + money(p.pagoAlejandra) +
-      ' para Alejandra y ' + money(p.otrosGastos) + ' en otros gastos?')) return;
+      ' para Alejandra y ' + money(p.otrosGastos) + ' en otros gastos?\nDescuentos ya aplicados por tarjetas: '+money(suma(tarjetasCorte(p.lunes))))) return;
   run(async () => {
     await request('aprobarCorte',p,session);
     form.reset();
@@ -144,7 +207,7 @@ el('corte').onsubmit = event => {
 
 function addMessage(a,c,code){
  const pilot=state.pilotos.find(p=>p.CODIGO===code),number=String(pilot.WHATSAPP);
- const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'Adjunta tu comprobante o indica a quién entregaste el efectivo en tu enlace personal. No lo compartas.',c.ENLACE_PAGO].join('\n');
+ const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,...(Number(c.CREDITO_TARJETA)>0?['Rodamiento: '+money(c.VALOR),'Descuento por tarjetas: '+money(c.CREDITO_TARJETA)]:[]),'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'Adjunta tu comprobante o indica a quién entregaste el efectivo en tu enlace personal. No lo compartas.',c.ENLACE_PAGO].join('\n');
  const link=document.createElement('a');link.textContent='Enviar por WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/'+(number.length===10?'57':'')+number+'?text='+encodeURIComponent(message);
  a.append(document.createElement('br'),link,button('Copiar mensaje',async()=>{await navigator.clipboard.writeText(message);link.textContent='Copiado · Abrir WhatsApp';}));
 }
@@ -194,7 +257,7 @@ if(el('weekBox')){
   if(dirtyRates){status.textContent='Guarda los valores antes de generar los mensajes.';el('tarifas').open=true;return}
   if(!missing.length){status.textContent=ready.length?'Los mensajes disponibles están abajo. No se duplicaron cobros.':'No hay mensajes pendientes para esta semana.';return}
   const amount=price('RODAMIENTO'),week=state.week;
-  if(!confirm('Semana del '+week+'\n¿Crear '+missing.length+(missing.length===1?' cobro de ':' cobros de ')+money(amount)+' cada uno?\nTotal nuevo: '+money(amount*missing.length)+'\nLos mensajes se enviarán solo cuando tú los abras y pulses Enviar en WhatsApp.'))return;
+  if(!confirm('Semana del '+week+'\n¿Crear '+missing.length+(missing.length===1?' cobro de ':' cobros de ')+money(amount)+' cada uno?\nAntes de enviar, registra las tarjetas en Ficha de pagos.\nTotal nuevo: '+money(amount*missing.length)+'\nLos mensajes se enviarán solo cuando tú los abras y pulses Enviar en WhatsApp.'))return;
   working=true;el('generate').disabled=true;status.textContent='Preparando los mensajes…';
   run(async()=>{
    try{
