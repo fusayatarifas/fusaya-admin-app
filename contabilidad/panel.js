@@ -8,6 +8,7 @@ async function refresh(){
  const next=await request('init',{},session);
  if(id!==sequence)return;
  state=next;
+ if(state.canjesPrevios)accesoTarjetas();
  const select=el('pilots'),prev=select.value;
  const visible=state.pilotos.slice();
  visible.sort((a,b)=>a.CODIGO.localeCompare(b.CODIGO,'es',{numeric:true}));
@@ -60,31 +61,50 @@ function lunesFidelidad(code){
 }
 function reservas(code){return state.tarjetas.filter(t=>t.CODIGO_PILOTO===code&&t.ESTADO==='RESERVADO')}
 function rebaja(code,lunes){return 5000*Math.min(Math.floor(price('RODAMIENTO')/5000),reservas(code).filter(t=>t.PERIODO_LUNES<=lunes).length)}
-function fichaCanjes(box,code){
- const lunes=lunesFidelidad(code),lista=reservas(code),base=price('RODAMIENTO');
- put(box,'p','El piloto conserva las tarjetas. Verifica en WhatsApp la foto, el nombre o número del cliente y el grupo de origen. Registra cada servicio una sola vez.');
- put(box,'strong','Se descontará a partir del '+fechaCO(lunes));
- const resumen=put(box,'p','');
- function mostrar(n){
-  const dto=Math.min(Math.floor(base/5000),lista.filter(t=>t.PERIODO_LUNES<=lunes).length+n)*5000;
-  resumen.textContent='Pendientes del piloto: '+lista.length+' · Descuento estimado '+money(dto)+' · Rodamiento estimado '+money(base-dto)+(lista.length+n>dto/5000?' · Los canjes sin aplicar se conservan para otro rodamiento.':'');
+function accesoTarjetas(){
+ let box=el('quickCards');
+ if(!box){
+  box=document.createElement('section');box.id='quickCards';
+  box.innerHTML='<button type="button" id="openCards" aria-controls="quickForm" aria-expanded="false" style="background:#f3ce66;color:#102a4c;font-weight:700">Registrar pago con tarjetas</button><div id="quickForm" hidden><p>Un servicio validado por WhatsApp descuenta $5.000 del rodamiento.</p><label>Piloto del servicio <select id="quickPilot"></select></label><p id="quickInfo" aria-live="polite"></p><button type="button" id="quickSave" disabled>Confirmar descuento de $5.000</button></div><output role="status" id="quickResult"></output>';
+  el('panel').prepend(box);
+  el('openCards').onclick=()=>abrirTarjetas('',el('quickForm').hidden);
+  el('quickPilot').onchange=()=>{el('quickResult').textContent='';resumenRapido()};
+  el('quickSave').onclick=guardarRapido;
  }
- mostrar(0);
- const form=put(box,'form','');
- form.innerHTML='<label>Nombre o número del cliente<input name="cliente" maxlength="50" required></label><label>Grupo de origen<input name="grupo" maxlength="30" placeholder="Ej. G12" required></label><label><input type="checkbox" name="validado" required> Verifiqué la foto y los datos por WhatsApp</label><button>Registrar 1 pago · $5.000 de descuento</button><output role="status"></output>';
- const b=form.querySelector('button'),f=form.elements,out=form.querySelector('output');
- form.oninput=()=>mostrar(f.validado.checked?1:0);
- form.onsubmit=e=>{
-  e.preventDefault();
-  const cliente=f.cliente.value.trim(),grupo=f.grupo.value.trim();
-  if(saving||b.disabled||!cliente||!grupo||!f.validado.checked)return;
-  const ref='Cliente '+cliente+' · Grupo '+grupo;
-  const repetido=lista.some(t=>String(t.REFERENCIA).toLowerCase()===ref.toLowerCase());
-  if(!confirm((repetido?'Ya hay un canje con esos datos. ¿Es otro servicio?\n':'')+code+' · '+ref+'\n¿Registrar $5.000 para el '+fechaCO(lunes)+'?'))return;
-  const id=form.dataset.key||'tc'+crypto.randomUUID();form.dataset.key=id;
-  b.disabled=true;out.textContent='Guardando…';
-  run(()=>save26('reservarCanje',{id,codigo:code,cliente,grupo,lunes,verificado:true,previos:lista.map(t=>t.ID_CREDITO)})).finally(()=>{if(b.isConnected){out.textContent='Actualiza la ficha y revisa los pendientes antes de repetir.'}});
- };
+ const select=el('quickPilot'),prev=select.value,eligible=state.pilotos.filter(canRide).sort((a,b)=>a.CODIGO.localeCompare(b.CODIGO,'es',{numeric:true}));
+ select.replaceChildren(new Option('Selecciona el piloto',''),...eligible.map(p=>new Option(p.CODIGO,p.CODIGO)));
+ select.value=eligible.some(p=>p.CODIGO===prev)?prev:'';
+ resumenRapido();
+}
+function abrirTarjetas(code,open=true){
+ if(el('quickPilot').disabled)return;
+ el('quickForm').hidden=!open;
+ el('openCards').setAttribute('aria-expanded',String(open));
+ el('quickPilot').value=code;el('quickResult').textContent='';
+ resumenRapido();
+ if(open){el('quickCards').scrollIntoView({block:'start'});el('quickPilot').focus({preventScroll:true})}
+}
+function resumenRapido(){
+ const code=el('quickPilot').value;
+ el('quickSave').disabled=!code||el('quickPilot').disabled;
+ el('quickInfo').textContent=code?'Para '+code+' a partir del '+fechaCO(lunesFidelidad(code))+' · Pagos pendientes de aplicar: '+reservas(code).length:'';
+}
+async function guardarRapido(){
+ const select=el('quickPilot'),code=select.value,b=el('quickSave'),out=el('quickResult');
+ if(!code||saving||b.disabled||select.disabled)return;
+ const lunes=lunesFidelidad(code),previos=reservas(code).map(t=>t.ID_CREDITO);
+ b.disabled=select.disabled=true;out.textContent='Guardando…';
+ let registrado=false;
+ try{
+  await save26('reservarCanje',{codigo:code,id:'tc'+crypto.randomUUID(),lunes,verificado:true,previos},()=>{registrado=true});
+  out.textContent=code+' · Pago registrado. Descuento de $5.000 a partir del '+fechaCO(lunes)+'.';
+ }catch(e){out.textContent=(registrado?'Pago guardado. ':'')+'Actualiza y revisa la ficha antes de repetir.'}
+ finally{select.disabled=false;select.value='';resumenRapido()}
+}
+function fichaCanjes(box,code){
+ const lista=reservas(code);
+ box.append(button('Registrar pago con tarjetas',()=>abrirTarjetas(code)));
+ put(box,'p','Pagos pendientes de aplicar: '+lista.length+' · '+money(lista.length*5000));
  for(const t of lista){
   const a=put(box,'article','Reservado para el '+fechaCO(t.PERIODO_LUNES)+' · '+detalleCanje(t));
   a.append(button('Anular canje pendiente',async()=>{if(confirm('¿Anular el descuento de '+code+' por '+money(t.VALOR)+'? '+t.REFERENCIA))await save26('reservarCanje',{id:'tc'+crypto.randomUUID(),codigo:code,anular:t.ID_CREDITO})}));
@@ -121,7 +141,7 @@ function canjesUI(records,code){
   put(area,'p','Rodamiento '+money(c.VALOR)+' · Descuento acumulado '+money(c.CREDITO_TARJETA)+' · Saldo '+money(saldo));
   if(saldo>0){
    const f=put(area,'form','');
-   f.innerHTML='<label>Servicios verificados (10 tarjetas por servicio)<input name="cantidad" type="number" inputmode="numeric" min="1" step="1" value="1" required></label><p><strong>Descuento fijo por servicio: $5.000 COP</strong></p><label>Referencia (opcional)<input name="referencia" maxlength="90" placeholder="Cliente y grupo de origen"></label><output aria-live="polite"></output><label><input type="checkbox" required name="verificado"> Validé la foto por WhatsApp y comprobé que no esté pendiente</label><button>Registrar descuento</button>';
+   f.innerHTML='<label>Servicios verificados (10 tarjetas por servicio)<input name="cantidad" type="number" inputmode="numeric" min="1" step="1" value="1" required></label><p><strong>Descuento fijo por servicio: $5.000 COP</strong></p><label>Referencia (opcional)<input name="referencia" maxlength="90" placeholder="Motivo de la corrección"></label><output aria-live="polite"></output><label><input type="checkbox" required name="verificado"> Validé la foto por WhatsApp y comprobé que no esté pendiente</label><button>Registrar descuento</button>';
    const btn=f.querySelector('button'),out=f.querySelector('output');
    const calc=()=>{
     const cantidad=Number(f.elements.cantidad.value),unitario=5000,total=cantidad*unitario;
