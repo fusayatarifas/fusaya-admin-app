@@ -49,13 +49,13 @@ function canjesUI(records,code){
   put(area,'p','Rodamiento '+money(c.VALOR)+' · Descuento acumulado '+money(c.CREDITO_TARJETA)+' · Saldo '+money(saldo));
   if(saldo>0){
    const f=put(area,'form','');
-   f.innerHTML='<label>Servicios verificados (10 tarjetas por servicio)<input name="cantidad" type="number" inputmode="numeric" min="1" step="1" value="1" required></label><label>Valor por servicio (COP)<input name="unitario" type="number" inputmode="numeric" min="1" step="1" required placeholder="Ej. 5000"></label><label>Referencia (opcional)<input name="referencia" maxlength="90" placeholder="Ej. entrega del martes"></label><output aria-live="polite"></output><label><input type="checkbox" required name="verificado"> Revisé las tarjetas de este piloto</label><button>Registrar descuento</button>';
+   f.innerHTML='<label>Servicios verificados (10 tarjetas por servicio)<input name="cantidad" type="number" inputmode="numeric" min="1" step="1" value="1" required></label><p><strong>Descuento fijo por servicio: $5.000 COP</strong></p><label>Referencia (opcional)<input name="referencia" maxlength="90" placeholder="Ej. entrega del martes"></label><output aria-live="polite"></output><label><input type="checkbox" required name="verificado"> Revisé las tarjetas de este piloto</label><button>Registrar descuento</button>';
    const btn=f.querySelector('button'),out=f.querySelector('output');
    const calc=()=>{
-    const cantidad=Number(f.elements.cantidad.value),unitario=Number(f.elements.unitario.value),total=cantidad*unitario;
+    const cantidad=Number(f.elements.cantidad.value),unitario=5000,total=cantidad*unitario;
     const valid=[cantidad,unitario,total].every(v=>Number.isSafeInteger(v)&&v>0);
     btn.disabled=!valid||total>saldo||!f.elements.verificado.checked;
-    out.textContent=!valid?'Escribe el valor en pesos.':total>saldo?'El descuento supera el saldo. Revisa el valor o la cantidad.':cantidad*10+' tarjetas · Descuento '+money(total)+' · Saldo final '+money(saldo-total);
+    out.textContent=!valid?'Escribe una cantidad válida de servicios.':total>saldo?'El descuento supera el saldo. Revisa la cantidad de servicios.':cantidad*10+' tarjetas · Descuento '+money(total)+' · Saldo final '+money(saldo-total);
     return {cantidad,unitario,total}
    };
    f.oninput=calc;calc();
