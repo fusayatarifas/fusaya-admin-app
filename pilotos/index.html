@@ -200,4 +200,13 @@ document.getElementById('editPhone').onclick=()=>{
 document.getElementById('cancelEdit').onclick=()=>{quickPilot();showPage('list')};document.getElementById('back').onclick=()=>showPage('list');document.getElementById('search').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.pilot-item').forEach(b=>b.classList.toggle('hidden',!b.innerText.toLowerCase().includes(q)));};document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.page==="new")quickPilot();showPage(b.dataset.page)});
 function showPage(page){document.getElementById('notice').classList.add('hidden');['list','new','detail','exp'].forEach(p=>document.getElementById('page-'+p).classList.toggle('hidden',p!==page));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));}
 function pretty(s){return s.toLowerCase().replaceAll('_',' ').replace(/\b\w/g,x=>x.toUpperCase())}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script><script>
+if(window.parent!==window && location.search==='?integrado=1'){
+ try{
+ if(parent.location.origin===location.origin&&parent.location.pathname==='/fusaya-admin-app/admin/'&&typeof parent.recibirModulo==='function'){
+ const style=document.createElement('style');style.textContent='header.top,body>header,#installBox25,#install,#help,#g_id_onload,.g_id_signin,#login>h1,#login>p:not(#msg){display:none!important}';document.head.append(style);
+ parent.recibirModulo(window,'pilotos',window.onGoogleCredential);
+ 
+ }}catch(e){console.warn('Ingreso individual disponible')}
+}
 </script></body></html>

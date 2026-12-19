@@ -1,0 +1,1 @@
+self.oninstall=e=>e.waitUntil(self.skipWaiting());self.onactivate=e=>e.waitUntil(self.clients.claim());self.onfetch=e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('Conéctate a internet para consultar FUSAYA.',{headers:{'Content-Type':'text/plain;charset=utf-8'}})))}

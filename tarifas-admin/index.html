@@ -67,4 +67,13 @@ form.onsubmit=async e=>{
  finally{busy=false;by('save').disabled=false}
 };
 function boot(){google.accounts.id.initialize({client_id:'1045173864788-s2lplb0rucbood2t5tuef9344k8e3jqe.apps.googleusercontent.com',callback:enter});google.accounts.id.renderButton(by('login'),{theme:'outline',size:'large'})}
-</script><script async src="https://accounts.google.com/gsi/client" onload="boot()"></script></html>
+</script><script async src="https://accounts.google.com/gsi/client" onload="boot()"></script><script>
+if(window.parent!==window && location.search==='?integrado=1'){
+ try{
+ if(parent.location.origin===location.origin&&parent.location.pathname==='/fusaya-admin-app/admin/'&&typeof parent.recibirModulo==='function'){
+ const style=document.createElement('style');style.textContent='header.top,body>header,#installBox25,#install,#help,#g_id_onload,.g_id_signin,#login>h1,#login>p:not(#msg){display:none!important}';document.head.append(style);
+ parent.recibirModulo(window,'tarifas-admin',enter);
+ 
+ }}catch(e){console.warn('Ingreso individual disponible')}
+}
+</script></html>

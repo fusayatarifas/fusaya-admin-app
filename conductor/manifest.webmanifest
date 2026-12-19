@@ -1,0 +1,23 @@
+{
+  "id": "/fusaya-admin-app/conductor/",
+  "scope": "/fusaya-admin-app/conductor/",
+  "start_url": "/fusaya-admin-app/conductor/",
+  "display": "standalone",
+  "name": "FUSAYA · Pilotos",
+  "short_name": "Mi FUSAYA",
+  "theme_color": "#102a4c",
+  "background_color": "#f3f5f8",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

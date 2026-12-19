@@ -5,7 +5,7 @@ async function run(task){try{el('msg').textContent='Cargando…';await task();el
 let sequence=0;
 async function refresh(){
  const id=++sequence;
- const next=await request('init',{},session);
+ const next=window.inicioAdministracion||await request('init',{},session);delete window.inicioAdministracion;
  if(id!==sequence)return;
  state=next;
  if(state.canjesPrevios)accesoTarjetas();
@@ -168,6 +168,8 @@ function canjesUI(records,code){
 }
 function render(){
  const p=selectedPilot(),last=el('concept').value,concepts=p?.PUEDE_REINGRESAR?['REINGRESO']:canRide(p)?['RODAMIENTO','INSCRIPCION','SANCION_LEVE','SANCION_GRAVE']:[];
+ if(p?.EXENTO&&concepts.includes('INSCRIPCION'))concepts.splice(concepts.indexOf('INSCRIPCION'),1);
+ if(p?.LISTO_RODAR===false&&concepts.includes('RODAMIENTO'))concepts.splice(concepts.indexOf('RODAMIENTO'),1);
  el('concept').replaceChildren(...(concepts.length?concepts.map(k=>new Option(labels[k]+' · '+(variable(k)?'valor al cobrar':money(price(k))),k)):[new Option('Sin cobros disponibles','')]));
  if(concepts.includes(last))el('concept').value=last;
  pilotStateUI(p);
@@ -185,7 +187,7 @@ function render(){
  if(c.CONCEPTO==='RODAMIENTO'&&!canRide(p)){put(a,'small','Suspendido: el enlace de rodamiento no admite nuevos reportes.');}else addMessage(a,c,code);
  if(c.CONCEPTO==='REINGRESO'&&c.ID_SUSPENSION){const cancel=button('Anular reingreso sin pago',async()=>{if(confirm('¿Anular este cobro de reingreso? El piloto seguirá inactivo y podrás generar otro.'))await save26('anularReingreso',{id:c.ID_CARGO})});cancel.className='minor';a.append(cancel);}
  }return a;}));
- for(const p of state.pagos.filter(p=>p.CODIGO_PILOTO===code)){const a=document.createElement('p');a.textContent=fechaCO(p.FECHA_REPORTE)+' · '+p.MEDIO+' · '+money(p.VALOR)+' · '+p.ESTADO;el('history').append(a);}
+ for(const p of state.pagos.filter(p=>p.CODIGO_PILOTO===code)){const a=document.createElement('p');a.textContent=fechaCO(p.FECHA_REPORTE)+' · '+p.MEDIO+' · '+money(p.VALOR)+' · '+p.ESTADO;if(p.DRIVE_FILE_ID)a.append(button('Ver comprobante',async()=>{if(a.querySelector('img')){a.querySelector('img').remove();return}const d=await request('receipt',{id:p.ID_PAGO},session);const pic=document.createElement('img');pic.alt='Comprobante de '+p.ID_PAGO;pic.src='data:'+d.mime+';base64,'+d.data;a.append(pic)}));el('history').append(a);}
  el('pending').replaceChildren(...state.pagos.filter(p=>p.ESTADO==='PENDIENTE').map(p=>{const a=document.createElement('article');a.textContent=p.CODIGO_PILOTO+' · '+money(p.VALOR)+' · '+p.MEDIO+' '+p.ADMIN_RECEPTOR;
  if(p.DRIVE_FILE_ID)a.append(button('Ver comprobante',async()=>{const d=await request('receipt',{id:p.ID_PAGO},session);const img=document.createElement('img');img.alt='Comprobante';img.src='data:'+d.mime+';base64,'+d.data;a.append(img);}));
  const cargo=state.cargos.find(c=>c.ID_CARGO===p.ID_CARGO);if(cargo?.CONCEPTO==='REINGRESO')put(a,'p','Reingreso: confirmar el pago habilita al piloto y cierra sus rodamientos pendientes sin registrarlos como ingreso.');
@@ -322,6 +324,7 @@ el('corte').onsubmit = event => {
 };
 
 function addMessage(a,c,code){
+ if(state.portalActivo&&state.accesosPiloto?.includes(code)){put(a,'small','Disponible en Mi FUSAYA.');return}
  const pilot=state.pilotos.find(p=>p.CODIGO===code),number=String(pilot.WHATSAPP);
  const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,...(c.CONCEPTO==='RODAMIENTO'?['Semana del '+fechaCO(c.PERIODO_LUNES)]:[]),...(Number(c.CREDITO_TARJETA)>0?['Rodamiento: '+money(c.VALOR),'Descuento por tarjetas: '+money(c.CREDITO_TARJETA)]:[]),'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'','*¿Cómo reportar el pago?*','🏦 *Transferencia:* Envía el total a la llave indicada. Abre tu enlace, elige TRANSFERENCIA, adjunta una foto o captura del comprobante (JPG/PNG) y pulsa Enviar reporte.','💵 *Efectivo:* Entrega el total a un administrador autorizado. Abre tu enlace, elige EFECTIVO, selecciona quién recibió el dinero y pulsa Enviar reporte.','','Tu pago quedará pendiente hasta que la administración lo confirme.',...(c.CONCEPTO==='REINGRESO'?['Tu estado seguirá inactivo hasta que un administrador confirme el reingreso.']:[]),'🔗 *Tu enlace personal de pago:*',c.ENLACE_PAGO,'No compartas este enlace con otras personas.'].join('\n');
  const link=document.createElement('a');link.textContent='Enviar por WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/'+(number.length===10?'57':'')+number+'?text='+encodeURIComponent(message);
@@ -330,7 +333,7 @@ function addMessage(a,c,code){
 const rateNames=['RODAMIENTO','SANCION_LEVE','SANCION_GRAVE'];
 let dirtyRates=false,baseRates,working=false;
 function weeklyPlan(){
- const active=state.pilotos.filter(canRide).map(p=>p.CODIGO).sort();
+ const active=state.pilotos.filter(p=>canRide(p)&&p.LISTO_RODAR!==false).map(p=>p.CODIGO).sort();
  const missing=[],ready=[];
  for(const code of active){
   const c=state.cargos.find(c=>c.CODIGO_PILOTO===code&&c.PERIODO_LUNES===state.week&&c.ESTADO!=='ANULADO'&&['RODAMIENTO','INSCRIPCION','REINGRESO'].includes(c.CONCEPTO));
@@ -340,6 +343,9 @@ function weeklyPlan(){
  return {active,missing,ready};
 }
 function weeklyView(){
+ if(state.portalActivo&&state.automatico){
+ const gen=el('generate');gen.hidden=true;gen.nextElementSibling.textContent='Rodamiento automático los lunes. Revisa aquí los saldos y en Accesos las cuentas pendientes de activar.';
+ }
  const {active,missing,ready}=weeklyPlan();
  el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: '+fechaCO(state.inicioOperativo)+' · '+active.length+' pilotos habilitados. La generación de cobros se habilitará ese día.':'Semana del '+fechaCO(state.week)+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' habilitados · '+missing.length+' por generar · '+ready.length+(ready.length===1?' mensaje disponible':' mensajes disponibles');
  el('generate').disabled=working||!operacionActiva()||!active.length||!state.week;
