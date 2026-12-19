@@ -2,16 +2,18 @@
 const key=location.hash.slice(1),q=id=>document.getElementById(id);
 const labels={INSCRIPCION:'Inscripción · rodamiento',REINGRESO:'Reingreso · rodamiento',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
 const form=document.querySelector('form');
+let saldoMostrado;
 async function openPayment(){
  if(!key){q('msg').textContent='Abre el enlace personal que te envió FUSAYA por WhatsApp.';return}
  q('msg').textContent='Consultando tu cobro…';
  try{
  const d=await request('paymentInfo',{key});
- q('info').textContent=[d.codigo,labels[d.concepto]||d.concepto,'Total: $'+Number(d.saldo).toLocaleString('es-CO')+' COP','Destino: '+d.bank,'Llave: '+d.key].join('\n');
+ saldoMostrado=Number(d.saldo);
+ q('info').textContent=[d.codigo,labels[d.concepto]||d.concepto,...(d.descuento>0?['Rodamiento: $'+Number(d.base).toLocaleString('es-CO'),'Descuento por tarjetas: $'+Number(d.descuento).toLocaleString('es-CO')]:[]),'Total: $'+Number(d.saldo).toLocaleString('es-CO')+' COP','Destino: '+d.bank,'Llave: '+d.key].join('\n');
  q('rec').replaceChildren(new Option('¿Quién recibió el efectivo?',''),...d.receivers.map(a=>new Option(a.name,a.id)));
  q('msg').textContent='';form.hidden=false;
  }catch(e){q('msg').textContent=e.message+' Solicita el enlace vigente a la oficina.'}
 }
 q('medio').onchange=()=>{const cash=q('medio').value==='EFECTIVO';q('foto').hidden=cash;q('rec').hidden=!cash;q('rec').required=cash;q('hint').textContent=cash?'Selecciona a quién le entregaste el dinero.':'Adjunta una foto o captura JPG o PNG.'};
 openPayment();
-document.querySelector('form').onsubmit=async e=>{e.preventDefault();q('send').disabled=true;try{const p={key,medio:q('medio').value,receptor:q('rec').value};if(p.medio==='TRANSFERENCIA'){const file=q('foto').files[0];if(!file)throw Error('Elige una imagen.');const bitmap=await createImageBitmap(file),scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);p.image=canvas.toDataURL('image/jpeg',0.88).split(',')[1];bitmap.close();}q('msg').textContent=await request('report',p);e.target.hidden=true;}catch(err){q('msg').textContent=err.message;}finally{q('send').disabled=false;}};</script></html>
+document.querySelector('form').onsubmit=async e=>{e.preventDefault();q('send').disabled=true;try{const p={key,saldo:saldoMostrado,medio:q('medio').value,receptor:q('rec').value};if(p.medio==='TRANSFERENCIA'){const file=q('foto').files[0];if(!file)throw Error('Elige una imagen.');const bitmap=await createImageBitmap(file),scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);p.image=canvas.toDataURL('image/jpeg',0.88).split(',')[1];bitmap.close();}q('msg').textContent=await request('report',p);e.target.hidden=true;}catch(err){q('msg').textContent=err.message;}finally{q('send').disabled=false;}};</script></html>
