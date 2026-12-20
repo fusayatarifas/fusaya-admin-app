@@ -37,6 +37,10 @@ async function refresh(){
  $('notice').textContent=[account.aviso,...account.alertas].filter(Boolean).join('\n');draw()
 }
 function draw(){for(const b of $('menu').children)b.setAttribute('aria-pressed',b.textContent===tab);$('page').replaceChildren();tabs[tab]($('page'))}
+function enlacePagoOficial(value){
+ try{const u=new URL(value);if(u.origin==='https://fusayatarifas.github.io'&&u.pathname==='/fusaya-admin-app/contabilidad/pagar.html')return 'https://pagos.fusaya.com.co/'+u.search+u.hash;}catch{}
+ return value;
+}
 function cobros(page){
  const list=account.cargos.filter(c=>c.estado==='ABIERTO');
  if(!list.length)tag(page,'section','No tienes cobros abiertos.');
@@ -46,9 +50,10 @@ function cobros(page){
  if(c.revision){tag(box,'p','Recibimos tu reporte. Espera la confirmación de administración.');continue}
  if(c.concepto.startsWith('SANCION'))tag(box,'p','Puedes cumplir la suspensión o solicitar la habilitación mediante pago. Confirma con administración antes de volver a trabajar.');
  if(demo){pagoDemo(box,c);continue}
- if(c.link&&/^https:\/\/(script\.google\.com\/macros\/s\/|fusayatarifas\.github\.io\/)/.test(c.link)){
+ const enlace=enlacePagoOficial(c.link);
+ if(enlace&&/^https:\/\/(script\.google\.com\/macros\/s\/|fusayatarifas\.github\.io\/|pagos\.fusaya\.com\.co\/)/.test(enlace)){
  tag(box,'p','En el portal elige efectivo e indica quién recibió el dinero, o transferencia y adjunta el comprobante.');
- const a=tag(box,'a','Pagar · efectivo o transferencia');a.href=c.link;a.rel='noreferrer';a.className='gold'
+ const a=tag(box,'a','Pagar · efectivo o transferencia');a.href=enlace;a.rel='noreferrer';a.className='gold'
  }else tag(box,'p','Consulta con la oficina para gestionar este saldo.');
  }
  tag(page,'p','Descuentos por tarjetas pendientes de aplicar · '+cop(account.reserva));
@@ -66,7 +71,7 @@ function ficha(page){
  const form=tag(s,'form','');for(const [key,name] of Object.entries(fields)){const l=tag(form,'label',name),i=tag(l,'input','');i.name=key;i.value=account.perfil[key]||'';i.maxLength=80;if(key.includes('TELEFONO'))i.type='tel'}
  const b=tag(form,'button','Enviar cambios a revisión');form.onsubmit=e=>{e.preventDefault();act(b,async()=>{await api('miCambio',{perfil:Object.fromEntries(new FormData(form))});await refresh();return 'Solicitud enviada a administración.'})};
  solicitud(s,'PERFIL');
- const p=account.perfil;btn(s,'Copiar presentación para WhatsApp',async()=>{await navigator.clipboard.writeText('🏍️ FUSAYA MOTOS\n¡Hola! Soy '+(p.NOMBRES||account.alias)+', tu piloto.\nMoto: '+(p.MOTO||'[Moto]')+' '+(p.COLOR||'[Color]')+' · Placa: '+(p.PLACA||'[Placa]')+'\nVerifica la placa antes de subir.\nEn domicilios mayores a $30.000 de compra acordamos un abono que se descuenta del total. Espera $1.000 por cada 10 minutos. Parqueadero a cargo del cliente si se requiere. Todo recargo requiere aprobación de administración y aviso previo.\nTarifas oficiales: https://fusayatarifas.github.io/tarifas/?v=2\nPágina web: https://fusaya.com.co/');return 'Plantilla copiada.'})
+ const p=account.perfil;btn(s,'Copiar presentación para WhatsApp',async()=>{await navigator.clipboard.writeText('🏍️ FUSAYA MOTOS\n¡Hola! Soy '+(p.NOMBRES||account.alias)+', tu piloto.\nMoto: '+(p.MOTO||'[Moto]')+' '+(p.COLOR||'[Color]')+' · Placa: '+(p.PLACA||'[Placa]')+'\nVerifica la placa antes de subir.\nEn domicilios mayores a $30.000 de compra acordamos un abono que se descuenta del total. Espera $1.000 por cada 10 minutos. Parqueadero a cargo del cliente si se requiere. Todo recargo requiere aprobación de administración y aviso previo.\nTarifas oficiales: https://tarifas.fusaya.com.co/?v=2\nPágina web: https://fusaya.com.co/');return 'Plantilla copiada.'})
 }
 function solicitud(s,tipo){for(const x of account.solicitudes.filter(r=>r.tipo===tipo).slice(0,1))tag(s,'p','Última solicitud · '+x.estado+' · '+x.fecha)}
 function docs(page){
@@ -90,6 +95,6 @@ function manual(page){
  tag(s,'p','Abre cualquier sección para seguir las instrucciones de la app.');
  for(const [head,steps] of guiaPiloto){const part=tag(s,'details','');tag(part,'summary',head);const list=tag(part,'ol','');for(const step of steps){const li=tag(list,'li',step);li.style.margin='.65rem 0'}}
  if(!demo&&Array.isArray(account.manual)&&account.manual.length){const extras=tag(s,'details','');tag(extras,'summary','Indicaciones adicionales de administración');for(const text of account.manual){if(typeof text!=='string')continue;const [head,...tail]=text.split('\n');tag(extras,'h3',head);if(tail.length)tag(extras,'p',tail.join('\n'))}}
- tag(s,'a','Consultar tarifas oficiales').href='https://fusayatarifas.github.io/tarifas/?v=2';tag(s,'a','Página web de FUSAYA').href='https://fusaya.com.co/';tag(s,'a','Contactar a la oficina').href='https://wa.me/573203900145'
+ tag(s,'a','Consultar tarifas oficiales').href='https://tarifas.fusaya.com.co/?v=2';tag(s,'a','Página web de FUSAYA').href='https://fusaya.com.co/';tag(s,'a','Contactar a la oficina').href='https://wa.me/573203900145'
 }
 (async()=>{try{if(demo){$('logout').textContent='Reiniciar';document.querySelector('header small').textContent='Piloto ficticio · DEMO';$('install').style.display='none';}if(device){await refresh();return}if((await api('estadoPortal'))?.listo!==true)throw Error();$('activation').hidden=false;$('ready').textContent='Activa tu acceso personal.'}catch(e){$('ready').textContent='Portal pendiente de activación o sin conexión. Conserva el enlace de pago enviado por la oficina.';if(device)$('status').textContent='Revisa tu conexión y vuelve a abrir la app.'}})();

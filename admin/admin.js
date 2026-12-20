@@ -73,7 +73,7 @@ $('code').onchange=selectPilot;$('reload').onclick=()=>act($('reload'),loadContr
 for(const id of ['issue','revoke'])$(id).onclick=()=>act($(id),async()=>{
  const codigo=$('code').value;if(!codigo||!confirm('Se cerrará el acceso anterior de '+codigo+'. ¿Continuar?'))return;
  const d=await api('accesoConductor',{codigo,revocar:id==='revoke'});
- $('secret').textContent=d.clave?'Solo para '+codigo+' · Vence en 30 minutos. Enviar por privado a '+d.telefono+'\n'+new URL('../conductor/',location.href).href+'\nClave de un uso: '+d.clave:'Acceso revocado';
+ $('secret').textContent=d.clave?'Solo para '+codigo+' · Vence en 30 minutos. Enviar por privado a '+d.telefono+'\n'+'https://pilotos.fusaya.com.co/'+'\nClave de un uso: '+d.clave:'Acceso revocado';
  setTimeout(()=>$('secret').textContent='',120000);
 });
 $('publish').onclick=()=>act($('publish'),async()=>{await api('avisoConductor',{texto:$('notice').value});return 'Comunicado actualizado.'});

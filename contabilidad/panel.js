@@ -326,7 +326,7 @@ el('corte').onsubmit = event => {
 function addMessage(a,c,code){
  if(state.portalActivo&&state.accesosPiloto?.includes(code)){put(a,'small','Disponible en Mi FUSAYA.');return}
  const pilot=state.pilotos.find(p=>p.CODIGO===code),number=String(pilot.WHATSAPP);
- const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,...(c.CONCEPTO==='RODAMIENTO'?['Semana del '+fechaCO(c.PERIODO_LUNES)]:[]),...(Number(c.CREDITO_TARJETA)>0?['Rodamiento: '+money(c.VALOR),'Descuento por tarjetas: '+money(c.CREDITO_TARJETA)]:[]),'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'','*¿Cómo reportar el pago?*','🏦 *Transferencia:* Envía el total a la llave indicada. Abre tu enlace, elige TRANSFERENCIA, adjunta una foto o captura del comprobante (JPG/PNG) y pulsa Enviar reporte.','💵 *Efectivo:* Entrega el total a un administrador autorizado. Abre tu enlace, elige EFECTIVO, selecciona quién recibió el dinero y pulsa Enviar reporte.','','Tu pago quedará pendiente hasta que la administración lo confirme.',...(c.CONCEPTO==='REINGRESO'?['Tu estado seguirá inactivo hasta que un administrador confirme el reingreso.']:[]),'🔗 *Tu enlace personal de pago:*',c.ENLACE_PAGO,'No compartas este enlace con otras personas.'].join('\n');
+ const message=['*FUSAYA MOTOS*','Hola, '+pilot.ALIAS+' ('+code+').',labels[c.CONCEPTO]||c.CONCEPTO,...(c.CONCEPTO==='RODAMIENTO'?['Semana del '+fechaCO(c.PERIODO_LUNES)]:[]),...(Number(c.CREDITO_TARJETA)>0?['Rodamiento: '+money(c.VALOR),'Descuento por tarjetas: '+money(c.CREDITO_TARJETA)]:[]),'Total: *'+money(c.SALDO)+' COP*','Destino: '+state.bank,'Llave: '+state.key,'','*¿Cómo reportar el pago?*','🏦 *Transferencia:* Envía el total a la llave indicada. Abre tu enlace, elige TRANSFERENCIA, adjunta una foto o captura del comprobante (JPG/PNG) y pulsa Enviar reporte.','💵 *Efectivo:* Entrega el total a un administrador autorizado. Abre tu enlace, elige EFECTIVO, selecciona quién recibió el dinero y pulsa Enviar reporte.','','Tu pago quedará pendiente hasta que la administración lo confirme.',...(c.CONCEPTO==='REINGRESO'?['Tu estado seguirá inactivo hasta que un administrador confirme el reingreso.']:[]),'🔗 *Tu enlace personal de pago:*',enlacePagoOficial(c.ENLACE_PAGO),'No compartas este enlace con otras personas.'].join('\n');
  const link=document.createElement('a');link.textContent='Enviar por WhatsApp';link.target='_blank';link.rel='noopener noreferrer';link.href='https://wa.me/'+(number.length===10?'57':'')+number+'?text='+encodeURIComponent(message);
  a.append(document.createElement('br'),link,button('Copiar mensaje',async()=>{await navigator.clipboard.writeText(message);link.textContent='Copiado · Abrir WhatsApp';}));
 }
@@ -389,4 +389,9 @@ if(el('weekBox')){
    }catch(err){status.textContent=err.message+' Actualiza la lista antes de volver a intentarlo.';throw err}
   }).finally(()=>{working=false;el('generate').disabled=!operacionActiva()||!weeklyPlan().active.length;});
  };
+}
+
+function enlacePagoOficial(value){
+ try{const u=new URL(value);if(u.origin==='https://fusayatarifas.github.io'&&u.pathname==='/fusaya-admin-app/contabilidad/pagar.html')return 'https://pagos.fusaya.com.co/'+u.search+u.hash;}catch{}
+ return value;
 }
