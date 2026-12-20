@@ -71,7 +71,34 @@ function ficha(page){
  const form=tag(s,'form','');for(const [key,name] of Object.entries(fields)){const l=tag(form,'label',name),i=tag(l,'input','');i.name=key;i.value=account.perfil[key]||'';i.maxLength=80;if(key.includes('TELEFONO'))i.type='tel'}
  const b=tag(form,'button','Enviar cambios a revisión');form.onsubmit=e=>{e.preventDefault();act(b,async()=>{await api('miCambio',{perfil:Object.fromEntries(new FormData(form))});await refresh();return 'Solicitud enviada a administración.'})};
  solicitud(s,'PERFIL');
- const p=account.perfil;btn(s,'Copiar presentación para WhatsApp',async()=>{await navigator.clipboard.writeText('🏍️ FUSAYA MOTOS\n¡Hola! Soy '+(p.NOMBRES||account.alias)+', tu piloto.\nMoto: '+(p.MOTO||'[Moto]')+' '+(p.COLOR||'[Color]')+' · Placa: '+(p.PLACA||'[Placa]')+'\nVerifica la placa antes de subir.\nEn domicilios mayores a $30.000 de compra acordamos un abono que se descuenta del total. Espera $1.000 por cada 10 minutos. Parqueadero a cargo del cliente si se requiere. Todo recargo requiere aprobación de administración y aviso previo.\nTarifas oficiales: https://tarifas.fusaya.com.co/?v=2\nPágina web: https://fusaya.com.co/');return 'Plantilla copiada.'})
+ const p=account.perfil;btn(s,'Copiar presentación para WhatsApp',async()=>{const mensaje=[
+  '🏍️ *FUSAYA MOTOS* 💙❤️',
+  '¡Hola! Soy '+(p.NOMBRES||account.alias)+', tu piloto asignado.',
+  '',
+  '🛵 *Moto:* '+(p.MOTO||'[Moto]')+' '+(p.COLOR||'[Color]'),
+  '🔎 *Placa:* '+(p.PLACA||'[Placa]'),
+  'Por tu seguridad, verifica mi nombre y placa antes de abordar.',
+  '',
+  '📋 *Información del servicio*',
+  '• Para domicilios con compras mayores a $30.000, acordamos un abono que se descuenta del total.',
+  '• Espera: $1.000 por cada 10 minutos.',
+  '• Parqueadero: a cargo del cliente cuando se requiera.',
+  '• Todo recargo requiere aprobación de administración y aviso previo.',
+  '',
+  '💰 *Tarifas oficiales:*',
+  'https://tarifas.fusaya.com.co/',
+  '',
+  '🌐 *Página web oficial:*',
+  'https://fusaya.com.co/',
+  '',
+  '📲 *Síguenos en nuestras redes:*',
+  'Instagram: https://www.instagram.com/fusayamotos/',
+  'TikTok: https://www.tiktok.com/@fusaya.motos',
+  'Facebook: https://www.facebook.com/share/1B7hbh4LS1/',
+  '',
+  'Gracias por confiar en FUSAYA MOTOS. 💙',
+  '_Transporte y domicilios 24/7._'
+ ].join('\n');await navigator.clipboard.writeText(mensaje);return 'Plantilla copiada.'})
 }
 function solicitud(s,tipo){for(const x of account.solicitudes.filter(r=>r.tipo===tipo).slice(0,1))tag(s,'p','Última solicitud · '+x.estado+' · '+x.fecha)}
 function docs(page){
