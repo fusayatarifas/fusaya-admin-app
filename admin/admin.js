@@ -39,6 +39,19 @@ window.recibirModulo=(child,name,callback)=>{
  if(name==='contabilidad'&&initial){child.inicioAdministracion=initial;initial=null}
  callback({credential});
 };
+// Consulta de solo lectura: el expediente recibe únicamente registros del piloto solicitado.
+function seleccionarHistorialExpediente(data,codigo){
+ if(!Array.isArray(data?.cargos)||!Array.isArray(data?.pagos))throw Error('El historial de contabilidad no está disponible.');
+ const pick=(rows,keys)=>rows.filter(r=>String(r.CODIGO_PILOTO)===codigo).map(r=>Object.fromEntries(keys.map(k=>[k,r[k]??''])));
+ return {codigo,cargos:pick(data.cargos,['ID_CARGO','CONCEPTO','PERIODO_LUNES','FECHA_CARGO','VALOR','TOTAL_PAGADO','CREDITO_TARJETA','SALDO','ESTADO']),
+ pagos:pick(data.pagos,['ID_PAGO','ID_CARGO','FECHA_REPORTE','FECHA_CONFIRMACION','VALOR','MEDIO','ESTADO']),
+ tarjetas:Array.isArray(data.tarjetas)?pick(data.tarjetas,['ID_CREDITO','APLICADO_A_CARGO','PERIODO_LUNES','FECHA_HORA','SERVICIOS','VALOR','UNITARIO','ESTADO','REFERENCIA']):null};
+}
+window.historialExpediente=async(child,codigo)=>{
+ const frame=frames.get('pilotos'),code=String(codigo??'').trim();
+ if(!credential||active!=='pilotos'||!frame||frame.contentWindow!==child||child.location.origin!==location.origin||child.location.pathname!==new URL(frame.src).pathname||!code)throw Error('Abre el expediente desde Administración.');
+ return seleccionarHistorialExpediente(await api('init'),code);
+};
 window.cambiarModulo=switchTo;
 window.abrirIngresoPiloto=(child,codigo)=>{
  const frame=frames.get('pilotos');
