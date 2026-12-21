@@ -3,3 +3,64 @@ html{color-scheme:light}body{min-height:100dvh}button,a{transition:background-co
 
 /* FUSAYA · interfaz metálica y consulta compartida */
 body{background:radial-gradient(ellipse at 95% 0,#76244315,transparent 38%),#f3f5f9;color:#14233a}header{background:linear-gradient(120deg,#101b31,#263e60 64%,#762443);border-bottom:3px solid #d4ad37;box-shadow:0 5px 16px #101b3125}header strong{color:#ffdd7c}section{border-radius:18px;box-shadow:0 7px 23px #101b3110}#menu,#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:11px 10px 15px;overflow:visible}nav button,button,a{border-radius:12px;transition:transform .15s,box-shadow .15s,filter .15s}nav button{color:#10233c;background:linear-gradient(#fff,#e2e8f1 48%,#aab7c8);border:1px solid #abb8c9;box-shadow:0 4px 0 #76849a,0 6px 11px #14233a25;font-weight:800;min-height:48px}nav button[aria-pressed=true],.gold{background:linear-gradient(#fff1bc,#f4d476 42%,#c79623);border:1px solid #b18825;color:#14233a;box-shadow:0 4px 0 #89621b,0 7px 14px #101b3129;font-weight:800}button:not([disabled]):active,a:active{transform:translateY(3px);box-shadow:0 1px 0 #76849a}button:hover,a:hover{filter:brightness(1.04)}#page section,#guia section{border-left:4px solid #d4ad37}.quick-tariff{background:linear-gradient(135deg,#101b31,#263e60,#762443);border:1px solid #d4ad37;color:white;padding:17px;border-radius:17px;margin:12px 0;box-shadow:0 8px 25px #101b3126}.quick-tariff h2{color:#f6d77b;font-size:1.2rem}.quick-tariff input{color:#14233a}.quick-tariff .tariff-suggestions{display:flex;gap:6px;flex-wrap:wrap}.quick-tariff .tariff-suggestions button,.quick-tariff .tariff-silver{color:#14233a;background:linear-gradient(#fff,#d9e1ec,#a6b4c6);border:1px solid #b2bece;box-shadow:0 3px 0 #738198;margin-bottom:8px;font-weight:800}.quick-tariff .tariff-result{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;background:linear-gradient(#fff,#e7eef7);color:#14233a;border-left:4px solid #d4ad37;box-shadow:0 3px 0 #9caaba;margin:7px 0;padding:13px}.tariff-result span{flex:1;min-width:0}.tariff-result small{display:block;color:#526176}.tariff-result b{color:#762443;white-space:nowrap}.tariff-choice{background:#fff6dd;color:#14233a;border:1px solid #d4ad37;border-radius:14px;padding:14px;margin-top:13px}.tariff-choice h3{color:#762443}.tariff-choice .tariff-price{font-size:2.2rem;color:#762443;font-weight:900}.quick-tariff .tariff-status{font-size:.88rem;color:#e5ebf8}.quick-tariff details{color:#14233a;background:#fff;box-shadow:none}.quick-tariff a{margin-top:12px}.role-note{font-size:.85rem;border-radius:10px;background:#fff3d2;padding:10px 13px;border-left:4px solid #d4ad37;color:#53283d}.role-note a{background:transparent;color:#762443;padding:0;min-height:0;text-decoration:underline}.quick-tariff .tariff-copy-note{color:#5d2341;font-weight:700}.quick-tariff .tariff-choice button{width:100%}@media(max-width:620px){#menu,#tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#menu button,#tabs button{grid-column:auto;white-space:normal;padding:8px 5px;line-height:1.2;font-size:.83rem}#home header{padding:8px 10px}.quick-tariff{padding:13px}}@media(prefers-reduced-motion:reduce){button,a{transition:none}}
+/* Mobile-first FUSAYA workspace: shared surfaces, physical controls and clear states. */
+:root{--fy-navy:#13243e;--fy-wine:#74243f;--fy-gold:#e8bf59;--fy-muted:#50627b;--fy-edge:#d8e1ec}
+body{background:radial-gradient(ellipse at 100% 0,#ddd4e1 0,transparent 38%),linear-gradient(160deg,#eef2f8,#f8fafc);color:var(--fy-navy)}
+header{background:linear-gradient(112deg,#0e192e 5%,#203b5d 70%,#74243f);padding-block:10px;position:relative;z-index:2;box-shadow:0 5px 24px #12243d25}
+header img{border-radius:12px;box-shadow:0 3px 12px #0003}
+.brand-lockup strong{font-size:clamp(13px,2vw,17px);letter-spacing:1.5px}
+.brand-lockup small{color:#e0e9f5;font-weight:600;font-size:.8rem}
+header button{border:1px solid #ffffff40;box-shadow:none}
+main{max-width:1100px}
+section,details,article{border-color:var(--fy-edge);border-radius:18px}
+section,details{box-shadow:0 6px 24px #14233a0b}
+h1{letter-spacing:-.045em}h2{letter-spacing:-.02em}
+label{font-weight:650}
+input,select,textarea{border:1px solid #afbed0;box-shadow:inset 0 1px 3px #102a4c08;min-height:46px}
+input:focus,select:focus,textarea:focus{border-color:#b48a30}
+button,a{background:linear-gradient(155deg,#344b6c,#152b48 75%);box-shadow:0 3px 0 #0a1b30,0 5px 9px #13243e20}
+button.red{background:linear-gradient(#a34060,#74243f);box-shadow:0 3px 0 #4e172a}
+button:disabled{cursor:wait;transform:none;box-shadow:none}
+#tabs,#menu{max-width:1100px;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:10px 12px 15px}
+#tabs button,#menu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin:0;min-height:68px;font-size:.83rem;line-height:1.15;padding:7px 4px;border-radius:14px}
+#tabs button::before,#menu button::before{content:attr(data-icon);font-size:1.5rem;line-height:1;display:block;color:#334c69}
+#tabs button[aria-pressed=true]::before,#menu button[aria-pressed=true]::before{color:#673c0c}
+#home nav{background:linear-gradient(#f1f5fa,#e5eaf2);border-bottom:1px solid #cbd6e2}
+#home main:not([hidden]),#page{animation:fy-enter .28s ease-out}
+@keyframes fy-enter{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#home iframe{background:#f1f4f8}
+#status:empty,#notice:empty{display:none}
+#status:not(:empty){position:sticky;top:0;z-index:5;border-bottom:1px solid #d5b558;box-shadow:0 3px 10px #172b4320}
+.access-card{border-top:5px solid var(--fy-gold)!important;box-shadow:0 20px 60px #13243e1b;padding:clamp(20px,4vw,34px)!important}
+#login{margin:clamp(20px,7vh,68px) auto 0}
+.access-card a{background:linear-gradient(#fff,#dce4ee);color:var(--fy-navy);box-shadow:0 3px 0 #a1aec0}
+.access-card button{width:100%}
+#guia>details{padding:0;overflow:hidden}
+#guia>details>summary{padding:16px;color:var(--fy-navy);background:linear-gradient(#fff,#eef3f9)}
+#guia>details[open]>summary{background:#f9edcd;color:#674b10;border-bottom:1px solid #e3c876}
+#guia>details>ol,#guia>details>p{margin:14px 16px 18px;padding-left:22px}
+#guia>section ol{padding-left:24px}#guia>section li{padding:9px 4px;border-bottom:1px solid #e3e9f0}
+.balance-card{position:relative;overflow:hidden;background:radial-gradient(ellipse at 100% 0,#8f365b 0,transparent 55%),linear-gradient(125deg,#101b31,#243f65);color:#fff;border:1px solid #9b7838;padding:clamp(18px,4vw,29px);box-shadow:0 15px 30px #13243e25}
+.balance-card h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.1;margin:12px 0 20px}
+.balance-card #who{display:inline-block;background:#ffffff18;border:1px solid #ffffff38;border-radius:30px;padding:5px 10px;color:#ffe4a1}
+.balance-card .balance-label{color:#dce4f0;font-size:.9rem;font-weight:600}
+.balance-card .big{font-size:clamp(2.2rem,7vw,3.6rem);letter-spacing:-.04em;line-height:1.15;color:#ffdd80}
+.balance-card #review{font-size:.88rem;color:#dce4f0}
+.balance-actions{display:flex;justify-content:flex-end}
+#menu{padding-inline:0}
+.pilot-app #page{min-height:230px}
+#page .charge-card{border-left:5px solid var(--fy-gold);position:relative}
+.charge-state{display:inline-block;padding:4px 10px;border-radius:99px;font-size:.76rem;font-weight:800;background:#f9e9bf;color:#754a12}
+.charge-state.reviewing{background:#e2eaf8;color:#244a7b}
+.charge-card h2{font-size:1.25rem}
+.charge-card .gold{display:block;text-align:center}
+#page .account-guide{background:#f5f7fb;margin-top:0}
+#page .document-card{border-left:4px solid #b9a15b}
+#page .document-card[data-state=loaded]{border-left-color:#417d61}
+.role-note{margin:12px 0 5px}
+.role-note a{box-shadow:none}
+.quick-tariff{padding:clamp(16px,3vw,26px)}
+.quick-tariff input{font-size:1rem;box-shadow:0 3px 12px #00142e42}
+.quick-tariff .tariff-choice{box-shadow:0 10px 20px #101b3125}
+@media(max-width:720px){#tabs,#menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#tabs button,#menu button{min-height:57px;font-size:.77rem;gap:4px}#tabs button::before,#menu button::before{font-size:1.25rem}#home header{gap:8px}#home main{padding:10px}#guia>details>summary{padding:13px}#guia>details>ol,#guia>details>p{margin:12px 10px;padding-left:22px}.balance-card h1{margin-bottom:12px}.balance-actions{justify-content:stretch}.balance-actions button{width:100%}.charge-card button,.charge-card a{width:100%;margin-inline:0}.pilot-app #menu{position:sticky;top:0;z-index:3;background:#eef2f8f5;border-radius:0 0 15px 15px;box-shadow:0 5px 10px #14233a18}}
+@media(prefers-reduced-motion:reduce){#home main:not([hidden]),#page{animation:none}button,a{transition:none}}

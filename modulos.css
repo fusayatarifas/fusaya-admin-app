@@ -1,0 +1,20 @@
+/* Visual consistency for the integrated administration modules; no workflow changes. */
+body{background:radial-gradient(ellipse at 100% 0,#e5dce8,transparent 42%),#eef2f8;color:#14243b}
+body>header,.top{background:linear-gradient(112deg,#101b31,#263e60 70%,#74243f)!important;border-bottom-color:#d4ad37!important;box-shadow:0 5px 16px #101b3125}
+main{max-width:1100px}
+section,article,.card{border-radius:17px;box-shadow:0 5px 20px #14243b0c}
+section,article,.card{border-color:#dbe3ed}
+h1,h2{letter-spacing:-.025em}
+button:not(:disabled){transition:transform .14s,filter .14s,box-shadow .14s}
+button{min-height:42px;font-weight:700;border-radius:11px!important}
+button:not(.secondary):not(.gold):not(.minor):not(.status-filter):not(.pilot-item){background:linear-gradient(155deg,#344e70,#142943);color:#fff;box-shadow:0 3px 0 #0b1e33,0 5px 9px #14243b1a}
+button.gold,button.active,button[aria-pressed=true]{background:linear-gradient(#fff2c5,#f4d578 48%,#c79a31)!important;color:#14243b!important;border:1px solid #b08a2f!important;box-shadow:0 3px 0 #997222,0 6px 10px #14243b1b}
+button.secondary,button.minor,button.status-filter{background:linear-gradient(#fff,#e0e7f1,#b6c3d3)!important;color:#14243b!important;box-shadow:0 3px 0 #8c9bae}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #bf963a;outline-offset:2px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:44px;border-radius:10px;border-color:#a9b9cb;max-width:100%}
+summary{padding:8px 3px;color:#354c68}
+.tabs{gap:8px}
+.pilot-item{border-left:4px solid #d4ad37!important}
+@media(max-width:600px){main,.wrap{padding:10px!important}section,article,.card{border-radius:14px}button{white-space:normal;max-width:100%}input,select,textarea{font-size:16px!important}.tabs button{flex:1;min-width:0;font-size:.84rem}.roster-row{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}

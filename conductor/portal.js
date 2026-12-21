@@ -27,7 +27,8 @@ $('activation').onsubmit=e=>{e.preventDefault();const f=e.target;act(f.querySele
 })};
 $('reload').onclick=()=>act($('reload'),refresh);
 const tabs={'Mis cobros':cobros,'Historial':historial,'Mi ficha':ficha,'Documentos':docs,'Consultar tarifas':page=>window.consultaTarifas(page),'Manual':manual};
-for(const name of Object.keys(tabs))btn($('menu'),name,()=>{tab=name;draw()});
+const pilotIcons={'Mis cobros':'▤','Historial':'◷','Mi ficha':'▣','Documentos':'▧','Consultar tarifas':'⌕','Manual':'☷'};
+for(const name of Object.keys(tabs)){const b=btn($('menu'),name,()=>{tab=name;draw();$('menu').scrollIntoView({block:'nearest'})});b.dataset.icon=pilotIcons[name];}
 async function refresh(){
  const current=device;const next=await api('miPanel');if(current!==device)return;account=next;
  $('login').hidden=true;$('private').hidden=$('logout').hidden=false;
@@ -42,11 +43,11 @@ function enlacePagoOficial(value){
  return value;
 }
 function cobros(page){
- const intro=tag(page,'section','');tag(intro,'h2','Tu cuenta de FUSAYA');tag(intro,'p','El rodamiento se genera automáticamente cada lunes si estás habilitado. Tu saldo incluye los descuentos por tarjetas aplicados. Inscripción y reingreso los crea administración cuando corresponda. No necesitas esperar un mensaje por WhatsApp.');
+ const intro=tag(page,'details','');intro.className='account-guide';tag(intro,'summary','¿Cómo funcionan mis cobros?');tag(intro,'p','El rodamiento se genera automáticamente cada lunes si estás habilitado. Tu saldo incluye los descuentos por tarjetas aplicados. Inscripción y reingreso los crea administración cuando corresponda. No necesitas esperar un mensaje por WhatsApp.');
  const list=account.cargos.filter(c=>c.estado==='ABIERTO');
  if(!list.length)tag(page,'section','No tienes cobros abiertos. Revisa Historial para ver los pagos y descuentos ya aplicados.');
  for(const c of list){
- const box=tag(page,'section','');tag(box,'h2',label(c.concepto)+' · '+cop(c.saldo));tag(box,'p','Fecha de cobro · '+c.fecha);
+ const box=tag(page,'section','');box.className='charge-card';const state=tag(box,'span',c.revision?'En revisión':'Pendiente de pago');state.className=c.revision?'charge-state reviewing':'charge-state';tag(box,'h2',label(c.concepto)+' · '+cop(c.saldo));tag(box,'p','Fecha de cobro · '+c.fecha);
  if(c.descuento)tag(box,'p','Valor base '+cop(c.base)+' · Descuento aplicado '+cop(c.descuento)+' · Saldo a pagar '+cop(c.saldo));
  if(c.concepto==='INSCRIPCION')tag(box,'p','Ingreso nuevo: reporta el pago y espera la confirmación de administración.');
  if(c.concepto==='REINGRESO')tag(box,'p','Regreso: tu estado no se reactiva por enviar el reporte. Administración debe confirmar el pago.');
@@ -70,7 +71,7 @@ function historial(page){
  for(const c of account.cargos)tag(h,'p',c.fecha+' · '+label(c.concepto)+' · '+cop(c.base)+' · Tarjetas '+cop(c.descuento)+' · '+c.estado);
 }
 function ficha(page){
- const s=tag(page,'section','');tag(s,'h2','Datos personales');tag(s,'p','WhatsApp de empresa · '+account.telefono+' · Solicita a la oficina los cambios de número.');
+ const s=tag(page,'section','');s.className='profile-card';tag(s,'h2','Datos personales');tag(s,'p','WhatsApp de empresa · '+account.telefono+' · Solicita a la oficina los cambios de número.');
  const form=tag(s,'form','');for(const [key,name] of Object.entries(fields)){const l=tag(form,'label',name),i=tag(l,'input','');i.name=key;i.value=account.perfil[key]||'';i.maxLength=80;if(key.includes('TELEFONO'))i.type='tel'}
  const b=tag(form,'button','Enviar cambios a revisión');form.onsubmit=e=>{e.preventDefault();act(b,async()=>{await api('miCambio',{perfil:Object.fromEntries(new FormData(form))});await refresh();return 'Solicitud enviada a administración.'})};
  solicitud(s,'PERFIL');
@@ -102,7 +103,7 @@ function solicitud(s,tipo){for(const x of account.solicitudes.filter(r=>r.tipo==
 function docs(page){
  tag(page,'p','Para cédula, licencia y tarjeta de propiedad incluye ambas caras en un PDF por documento. La oficina revisará cada cambio.');
  for(const [key,name] of Object.entries(types)){
- const s=tag(page,'details',''),doc=account.docs.find(d=>d.tipo===key);tag(s,'summary',name+' · '+(doc?doc.vence||'Cargado':'Falta'));
+ const s=tag(page,'details',''),doc=account.docs.find(d=>d.tipo===key);s.className='document-card';s.dataset.state=doc?'loaded':'missing';tag(s,'summary',name+' · '+(doc?doc.vence||'Cargado':'Falta'));
  solicitud(s,key);
  if(doc&&!demo)btn(s,'Ver documento',async()=>{const file=await api('miDocumento',{id:doc.id});const a=tag(s,'a','Abrir PDF');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(file),c=>c.charCodeAt(0))],{type:'application/pdf'}));a.target='_blank';a.rel='noopener';setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},180000)});
  const input=tag(s,'input','');input.type='file';input.accept='application/pdf';if(demo){input.hidden=true;if(doc)tag(s,'p','SOAT de ejemplo · Vigente. Puedes simular una renovación.');tag(s,'p','PDF de ejemplo. No necesitas subir archivos.');btn(s,'Simular envío a revisión',async()=>{await api('miCambio',{tipo:key});await refresh();return 'Simulación guardada solo en esta pantalla.'});continue}let date;

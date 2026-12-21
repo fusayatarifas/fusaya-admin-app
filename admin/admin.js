@@ -16,7 +16,8 @@ async function start(resp){
 }
 $('logout').onclick=()=>location.reload();
 const tabs=[...document.querySelectorAll('[data-tab]')];
-tabs.forEach(b=>b.onclick=()=>switchTo(b.dataset.tab));
+const moduleIcons={contabilidad:'▤',pilotos:'▣','consulta-tarifas':'⌕','tarifas-admin':'✎',control:'◉',guia:'☷'};
+tabs.forEach(b=>{b.dataset.icon=moduleIcons[b.dataset.tab];b.onclick=()=>switchTo(b.dataset.tab)});
 function switchTo(name){
  if(!credential||!tabs.some(b=>b.dataset.tab===name))return;
  active=name;$('secret').textContent='';$('status').textContent='';
@@ -26,7 +27,7 @@ function switchTo(name){
  $('guia').hidden=name!=='guia';$('consulta-tarifas').hidden=name!=='consulta-tarifas';if(name==='consulta-tarifas'){window.consultaTarifas($('consulta-tarifas'));return}if(name==='guia')return;
  if(name==='control'){act($('reload'),loadControl);return}
  if(frames.has(name))return;
- const frame=document.createElement('iframe');frame.title=name;
+ const frame=document.createElement('iframe');frame.title=tabs.find(b=>b.dataset.tab===name)?.textContent||name;
  frame.src='../'+name+'/?integrado=1';frames.set(name,frame);$('status').textContent='Abriendo '+frame.title+'…';
  frame.onload=()=>{if(active===name)$('status').textContent=''};document.body.append(frame);
 }
