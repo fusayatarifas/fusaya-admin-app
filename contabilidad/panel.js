@@ -40,7 +40,7 @@ function pilotStateUI(p){const box=el('pilotState');box.replaceChildren();if(!p)
 }
 function enter(response){session=response.credential;run(refresh);}
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(fn);return b;}
-const labels={INSCRIPCION:'Inscripción · rodamiento',REINGRESO:'Reingreso · rodamiento',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
+const labels={INSCRIPCION:'Inscripción',REINGRESO:'Reingreso',RODAMIENTO:'Rodamiento semanal',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'};
 function price(k){return Number(state.rates?.[k.startsWith('SANCION_')?k:'RODAMIENTO'])}
 function fechaCO(valor){
  const s=String(valor||'').trim(),m=s.match(/^'?(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d)?))?$/);
@@ -343,12 +343,11 @@ function weeklyPlan(){
  return {active,missing,ready};
 }
 function weeklyView(){
- if(state.portalActivo&&state.automatico){
- const gen=el('generate');gen.hidden=true;gen.nextElementSibling.textContent='Rodamiento automático los lunes. Revisa aquí los saldos y en Accesos las cuentas pendientes de activar.';
- }
+ const gen=el('generate'),auto=!!(state.portalActivo&&state.automatico);gen.hidden=auto;
+ gen.nextElementSibling.textContent=auto?'Rodamiento automático cada lunes: aparece en Mis cobros del piloto con los descuentos aplicables. No necesitas generar mensajes. WhatsApp es solo una alternativa para pilotos sin acceso activo.':'Automatización no confirmada. Usa el respaldo manual solo si administración lo autoriza; crea los cobros que falten, no confirma pagos.';
  const {active,missing,ready}=weeklyPlan();
- el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: '+fechaCO(state.inicioOperativo)+' · '+active.length+' pilotos habilitados. La generación de cobros se habilitará ese día.':'Semana del '+fechaCO(state.week)+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' habilitados · '+missing.length+' por generar · '+ready.length+(ready.length===1?' mensaje disponible':' mensajes disponibles');
- el('generate').disabled=working||!operacionActiva()||!active.length||!state.week;
+ el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: '+fechaCO(state.inicioOperativo)+' · '+active.length+' pilotos habilitados. La generación de cobros se habilitará ese día.':'Semana del '+fechaCO(state.week)+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' habilitados · '+missing.length+' pendientes de generación · '+ready.length+(ready.length===1?' cobro abierto':' cobros abiertos');
+ el('generate').disabled=auto||working||!operacionActiva()||!active.length||!state.week;
  el('weeklyList').replaceChildren(...ready.map(c=>{
   const a=document.createElement('article');
   a.textContent=c.CODIGO_PILOTO+' · '+labels[c.CONCEPTO]+' · '+money(c.SALDO);
@@ -376,16 +375,16 @@ if(el('weekBox')){
   if(working||!operacionActiva())return;
   const {active,missing,ready}=weeklyPlan();
   const status=el('weeklyStatus');
-  if(dirtyRates){status.textContent='Guarda los valores antes de generar los mensajes.';el('tarifas').open=true;return}
-  if(!missing.length){status.textContent=ready.length?'Los mensajes disponibles están abajo. No se duplicaron cobros.':'No hay mensajes pendientes para esta semana.';return}
+  if(dirtyRates){status.textContent='Guarda los valores antes de crear cobros.';el('tarifas').open=true;return}
+  if(!missing.length){status.textContent=ready.length?'Los cobros abiertos aparecen abajo. No se duplicaron cobros.':'No hay cobros pendientes de crear para esta semana.';return}
   const amount=price('RODAMIENTO'),week=state.week;
   const dto=missing.reduce((sum,code)=>sum+rebaja(code,week),0);
   if(!confirm('Semana del '+fechaCO(week)+'\n¿Crear '+missing.length+' cobros con base de '+money(amount)+'?\nDescuentos por tarjetas: '+money(dto)+'\nTotal estimado: '+money(amount*missing.length-dto)+'\nRevisa cada saldo antes de enviar por WhatsApp.'))return;
-  working=true;el('generate').disabled=true;status.textContent='Preparando los mensajes…';
+  working=true;el('generate').disabled=true;status.textContent='Creando los cobros pendientes…';
   run(async()=>{
    try{
     const count=await request('weekly',{week,amount,codes:active},session);
-    await refresh();status.textContent='Cobros nuevos: '+count+'. Revisa los mensajes antes de enviarlos.';
+    await refresh();status.textContent='Cobros nuevos: '+count+'. Revisa los saldos en cada cuenta.';
    }catch(err){status.textContent=err.message+' Actualiza la lista antes de volver a intentarlo.';throw err}
   }).finally(()=>{working=false;el('generate').disabled=!operacionActiva()||!weeklyPlan().active.length;});
  };

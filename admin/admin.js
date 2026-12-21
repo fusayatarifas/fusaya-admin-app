@@ -1,4 +1,4 @@
-let credential='',items=[],active='',connected=false;
+let credential='',items=[],active='',connected=false,ingresoSeleccionado='';
 const frames=new Map();
 function login(){google.accounts.id.initialize({client_id:'1045173864788-s2lplb0rucbood2t5tuef9344k8e3jqe.apps.googleusercontent.com',callback:start});google.accounts.id.renderButton($('google'),{size:'large'})}
 async function api(action,payload={},url=window.FUSAYA_ENDPOINT){
@@ -37,6 +37,11 @@ window.recibirModulo=(child,name,callback)=>{
  callback({credential});
 };
 window.cambiarModulo=switchTo;
+window.abrirIngresoPiloto=(child,codigo)=>{
+ const frame=frames.get('pilotos');
+ if(!credential||!frame||frame.contentWindow!==child||child.location.origin!==location.origin||child.location.pathname!==new URL(frame.src).pathname||!codigo)return;
+ ingresoSeleccionado=String(codigo);switchTo('control');
+};
 async function loadControl(){
  $('tools').hidden=true;$('secret').textContent='';$('sync').textContent='Consultando conexión…';
  try{
@@ -44,7 +49,7 @@ async function loadControl(){
  connected=true;items=data.pilotos;$('tools').hidden=false;
  $('sync').textContent='Portal conectado · '+(data.auto?'Rodamiento semanal automático':'Rodamiento automático pendiente');
  $('notice').value=data.aviso||'';
- const prev=$('code').value;
+ const prev=ingresoSeleccionado||$('code').value;ingresoSeleccionado='';
  $('code').replaceChildren(new Option('Elige una ficha',''),...items.map(p=>new Option(p.codigo+' · '+p.estado,p.codigo)));
  $('code').value=items.some(x=>x.codigo===prev)?prev:'';selectPilot();
  const box=$('pending');box.replaceChildren();
@@ -61,13 +66,16 @@ function invalidate(id){frames.get(id)?.remove();frames.delete(id)}
 function selectPilot(){
  $('secret').textContent='';const p=items.find(x=>x.codigo===$('code').value);
  $('issue').disabled=$('revoke').disabled=!p;$('fees').replaceChildren();
- $('info').textContent=p?p.telefono+' · '+p.estado+' · '+(p.acceso?'Acceso activo':'Sin activar'):'';
+ $('info').textContent=p?'Ficha '+p.codigo+' · WhatsApp '+p.telefono+' · '+p.estado+' · '+(p.acceso?'Acceso activo':'Sin activar'):'Selecciona una ficha para continuar.';
  if(!p)return;
  if(p.inscripcion||p.reingreso){
- const tipo=p.reingreso?'REINGRESO':'INSCRIPCION';
- const label=tag($('fees'),'label','Valor de '+tipo+' en pesos');const n=tag(label,'input','');n.type='number';n.min=1;
- btn($('fees'),'Generar cobro individual',async()=>{const amount=Number(n.value);if(!Number.isSafeInteger(amount)||amount<1)throw Error('Escribe un valor en pesos.');if(!confirm(p.codigo+' · '+tipo+' · '+cop(amount)+' ¿Confirmar?'))return;await api('charge',{codigo:p.codigo,concepto:tipo,amount,manual:true});invalidate('contabilidad');await loadControl()})
- }
+ const tipo=p.reingreso?'REINGRESO':'INSCRIPCION',nombre=p.reingreso?'reingreso':'inscripción';
+ tag($('fees'),'h3','Paso 1 · Crear cobro de '+nombre);
+ tag($('fees'),'p',p.reingreso?'Usa la ficha original. El piloto no se reactiva hasta confirmar el reingreso.':'Crea este cobro una sola vez. Aparecerá en Mis cobros cuando el piloto active su cuenta.');
+ const label=tag($('fees'),'label','Valor autorizado (COP)');const n=tag(label,'input','');n.type='number';n.min=1;n.step=1;n.inputMode='numeric';n.value=p.reingreso?'80000':'200000';
+ tag($('fees'),'small','Valor sugerido. Confirma el valor acordado antes de crear el cobro.');
+ btn($('fees'),'Crear cobro de '+nombre,async()=>{const amount=Number(n.value);if(!Number.isSafeInteger(amount)||amount<1)throw Error('Escribe un valor válido en pesos.');if(!confirm('¿Crear '+nombre+' para '+p.codigo+' por '+cop(amount)+'? No confirma el pago.'))return;await api('charge',{codigo:p.codigo,concepto:tipo,amount,manual:true});invalidate('contabilidad');await loadControl();return 'Cobro creado: revisa Mis cobros y confirma el pago en Contabilidad.';})
+ }else tag($('fees'),'p','No hay un nuevo cobro de inscripción o reingreso disponible. Revisa el historial y los cobros existentes en Contabilidad; no generes otro.');
 }
 $('code').onchange=selectPilot;$('reload').onclick=()=>act($('reload'),loadControl);
 for(const id of ['issue','revoke'])$(id).onclick=()=>act($(id),async()=>{
