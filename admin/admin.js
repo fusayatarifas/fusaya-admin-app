@@ -19,6 +19,7 @@ $('logout').onclick=()=>location.reload();
 const tabs=[...document.querySelectorAll('[data-tab]')];
 const moduleIcons={contabilidad:'▤',pilotos:'▣','consulta-tarifas':'⌕','tarifas-admin':'✎',control:'◉',guia:'☷'};
 tabs.forEach(b=>{b.dataset.icon=moduleIcons[b.dataset.tab];b.onclick=()=>switchTo(b.dataset.tab)});
+document.querySelectorAll('[data-guide-go]').forEach(b=>b.onclick=()=>switchTo(b.dataset.guideGo));
 document.querySelectorAll('[data-control-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.controlJump).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 function switchTo(name){
  if(!credential||!tabs.some(b=>b.dataset.tab===name))return;
