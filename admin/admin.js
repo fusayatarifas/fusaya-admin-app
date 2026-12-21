@@ -23,7 +23,7 @@ function switchTo(name){
  for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.tab===name);
  for(const [id,frame] of frames)frame.hidden=id!==name;
  $('control').hidden=name!=='control';
- $('guia').hidden=name!=='guia';if(name==='guia')return;
+ $('guia').hidden=name!=='guia';$('consulta-tarifas').hidden=name!=='consulta-tarifas';if(name==='consulta-tarifas'){window.consultaTarifas($('consulta-tarifas'));return}if(name==='guia')return;
  if(name==='control'){act($('reload'),loadControl);return}
  if(frames.has(name))return;
  const frame=document.createElement('iframe');frame.title=name;
