@@ -168,7 +168,9 @@ function canjesUI(records,code){
 }
 function render(){
  const p=selectedPilot(),last=el('concept').value,concepts=p?.PUEDE_REINGRESAR?['REINGRESO']:canRide(p)?['RODAMIENTO','INSCRIPCION','SANCION_LEVE','SANCION_GRAVE']:[];
- if(p?.EXENTO&&concepts.includes('INSCRIPCION'))concepts.splice(concepts.indexOf('INSCRIPCION'),1);
+ const abiertos=state.cargos.filter(c=>c.CODIGO_PILOTO===p?.CODIGO&&c.ESTADO==='ABIERTO');
+ if((p?.EXENTO||abiertos.some(c=>c.CONCEPTO==='INSCRIPCION'))&&concepts.includes('INSCRIPCION'))concepts.splice(concepts.indexOf('INSCRIPCION'),1);
+ if(abiertos.some(c=>c.CONCEPTO==='REINGRESO')&&concepts.includes('REINGRESO'))concepts.splice(concepts.indexOf('REINGRESO'),1);
  if(p?.LISTO_RODAR===false&&concepts.includes('RODAMIENTO'))concepts.splice(concepts.indexOf('RODAMIENTO'),1);
  el('concept').replaceChildren(...(concepts.length?concepts.map(k=>new Option(labels[k]+' · '+(variable(k)?'valor al cobrar':money(price(k))),k)):[new Option('Sin cobros disponibles','')]));
  if(concepts.includes(last))el('concept').value=last;

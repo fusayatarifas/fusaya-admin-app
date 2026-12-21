@@ -50,7 +50,7 @@ async function loadControl(){
  $('sync').textContent='Portal conectado · '+(data.auto?'Rodamiento semanal automático':'Rodamiento automático pendiente');
  $('notice').value=data.aviso||'';
  const prev=ingresoSeleccionado||$('code').value;ingresoSeleccionado='';
- $('code').replaceChildren(new Option('Elige una ficha',''),...items.map(p=>new Option(p.codigo+' · '+p.estado,p.codigo)));
+ $('code').replaceChildren(new Option('Elige una ficha',''),...items.map(p=>new Option(p.codigo+' · '+p.estado+' · '+(p.reingreso?'Reingreso disponible':p.inscripcion?'Inscripción disponible':'Sin nuevo cobro de ingreso'),p.codigo)));
  $('code').value=items.some(x=>x.codigo===prev)?prev:'';selectPilot();
  const box=$('pending');box.replaceChildren();
  if(!data.solicitudes.length)tag(box,'p','Sin solicitudes pendientes.');
@@ -75,7 +75,7 @@ function selectPilot(){
  const label=tag($('fees'),'label','Valor autorizado (COP)');const n=tag(label,'input','');n.type='number';n.min=1;n.step=1;n.inputMode='numeric';n.value=p.reingreso?'80000':'200000';
  tag($('fees'),'small','Valor sugerido. Confirma el valor acordado antes de crear el cobro.');
  btn($('fees'),'Crear cobro de '+nombre,async()=>{const amount=Number(n.value);if(!Number.isSafeInteger(amount)||amount<1)throw Error('Escribe un valor válido en pesos.');if(!confirm('¿Crear '+nombre+' para '+p.codigo+' por '+cop(amount)+'? No confirma el pago.'))return;await api('charge',{codigo:p.codigo,concepto:tipo,amount,manual:true});invalidate('contabilidad');await loadControl();return 'Cobro creado: revisa Mis cobros y confirma el pago en Contabilidad.';})
- }else tag($('fees'),'p','No hay un nuevo cobro de inscripción o reingreso disponible. Revisa el historial y los cobros existentes en Contabilidad; no generes otro.');
+ }else {tag($('fees'),'h3','No se requiere crear un nuevo cobro de ingreso');tag($('fees'),'p',/INACTIVO|REINGRESO/.test(String(p.estado))?'Revisa el estado y el historial: el reingreso solo se ofrece cuando el sistema lo habilita y no hay otro pendiente.':'Los pilotos antiguos ya regularizados están exentos de una nueva inscripción. Si este piloto es nuevo, puede tener una inscripción ya creada o confirmada. Comprueba el historial en Contabilidad antes de continuar.');}
 }
 $('code').onchange=selectPilot;$('reload').onclick=()=>act($('reload'),loadControl);
 for(const id of ['issue','revoke'])$(id).onclick=()=>act($(id),async()=>{
