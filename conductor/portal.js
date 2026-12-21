@@ -91,6 +91,10 @@ function ficha(page){
   '🌐 *Página web oficial:*',
   'https://fusaya.com.co/',
   '',
+  '📄 *Términos y condiciones:*',
+  'https://fusaya.com.co/#terminos',
+  'FUSAYA facilita el contacto entre usuarios y pilotos independientes. Solicita tus servicios por los grupos oficiales para facilitar el seguimiento de administración.',
+  '',
   '📲 *Síguenos en nuestras redes:*',
   'Instagram: https://www.instagram.com/fusayamotos/',
   'TikTok: https://www.tiktok.com/@fusaya.motos',
@@ -122,6 +126,6 @@ function manual(page){
  tag(s,'p','Abre cualquier sección para seguir las instrucciones de la app.');
  for(const [head,steps] of guiaPiloto){const part=tag(s,'details','');tag(part,'summary',head);const list=tag(part,'ol','');for(const step of steps){const li=tag(list,'li',step);li.style.margin='.65rem 0'}}
  if(!demo&&Array.isArray(account.manual)&&account.manual.length){const extras=tag(s,'details','');tag(extras,'summary','Indicaciones adicionales de administración');for(const text of account.manual){if(typeof text!=='string')continue;const [head,...tail]=text.split('\n');tag(extras,'h3',head);if(tail.length)tag(extras,'p',tail.join('\n'))}}
- tag(s,'a','Consultar tarifas oficiales').href='https://tarifas.fusaya.com.co/?v=2';tag(s,'a','Página web de FUSAYA').href='https://fusaya.com.co/';tag(s,'a','Contactar a la oficina').href='https://wa.me/573203900145'
+ tag(s,'a','Consultar tarifas oficiales').href='https://tarifas.fusaya.com.co/?v=2';tag(s,'a','Página web de FUSAYA').href='https://fusaya.com.co/';tag(s,'a','Términos y condiciones para usuarios').href='https://fusaya.com.co/#terminos';tag(s,'a','Contactar a la oficina').href='https://wa.me/573203900145'
 }
 (async()=>{try{if(demo){$('logout').textContent='Reiniciar';document.querySelector('header small').textContent='Piloto ficticio · DEMO';$('install').style.display='none';}if(device){await refresh();return}if((await api('estadoPortal'))?.listo!==true)throw Error();$('activation').hidden=false;$('ready').textContent='Activa tu acceso personal.'}catch(e){$('ready').textContent='Portal pendiente de activación o sin conexión. Conserva el enlace de pago enviado por la oficina.';if(device)$('status').textContent='Revisa tu conexión y vuelve a abrir la app.'}})();
