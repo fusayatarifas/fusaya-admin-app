@@ -23,13 +23,13 @@ function switchTo(name){
  if(!credential||!tabs.some(b=>b.dataset.tab===name))return;
  active=name;$('secret').textContent='';$('status').textContent='';
  for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.tab===name);
- for(const [id,frame] of frames)frame.hidden=id!==name;
+ for(const [id,frame] of frames){if(id==='pilotos'&&id!==name){try{frame.contentWindow.detenerEscaneo?.()}catch{}}frame.hidden=id!==name;}
  $('control').hidden=name!=='control';
  $('guia').hidden=name!=='guia';$('consulta-tarifas').hidden=name!=='consulta-tarifas';if(name==='consulta-tarifas'){window.consultaTarifas($('consulta-tarifas'));return}if(name==='guia')return;
  if(name==='control'){act($('reload'),loadControl);return}
  if(frames.has(name))return;
  const frame=document.createElement('iframe');frame.title=tabs.find(b=>b.dataset.tab===name)?.textContent||name;
- if(name==='pilotos')frame.allow='web-share';
+ if(name==='pilotos')frame.allow='web-share; camera';
  frame.src='../'+name+'/?integrado=1';frames.set(name,frame);$('status').textContent='Abriendo '+frame.title+'…';
  frame.onload=()=>{if(active===name)$('status').textContent=''};document.body.append(frame);
 }
