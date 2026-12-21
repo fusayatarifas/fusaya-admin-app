@@ -12,6 +12,27 @@ function pagoDemo(box,c){
  })
 }
 let account,tab='Mis cobros',device=demo?'demostracion':localStorage.getItem('fy.device')||'';
+const TERMS_VERSION='2026-12-21.1', TERMS_KEY=demo?'fy.terms.demo':'fy.terms.session';
+let termsAccepted=null,reviewingTerms=false,starting=false;
+try{termsAccepted=JSON.parse(sessionStorage.getItem(TERMS_KEY)||'null')}catch{}
+function termsValid(){return termsAccepted?.version===TERMS_VERSION&&typeof termsAccepted.acceptedAt==='string'}
+function showTerms(review=false){
+ reviewingTerms=review;
+ $('private').hidden=$('login').hidden=true;$('pilotTerms').hidden=false;
+ $('termsForm').hidden=review;$('termsBack').hidden=!review;
+ $('logout').hidden=!review;
+ if(!review){$('termsCheck').checked=false;$('termsAccept').disabled=true}
+ $('termsTitle').focus();window.scrollTo(0,0)
+}
+function clearTerms(){termsAccepted=null;try{sessionStorage.removeItem(TERMS_KEY)}catch{}}
+$('termsCheck').onchange=()=>{$('termsAccept').disabled=!$('termsCheck').checked};
+$('termsForm').onsubmit=e=>{e.preventDefault();if(!$('termsCheck').checked||starting)return;
+ termsAccepted={version:TERMS_VERSION,acceptedAt:new Date().toISOString()};
+ try{sessionStorage.setItem(TERMS_KEY,JSON.stringify(termsAccepted))}catch{}
+ $('pilotTerms').hidden=true;startPortal()
+};
+$('viewTerms').onclick=()=>showTerms(true);
+$('termsBack').onclick=()=>{reviewingTerms=false;$('pilotTerms').hidden=true;$('private').hidden=false;window.scrollTo(0,0)};
 const fields={NOMBRES:'Nombres',APELLIDOS:'Apellidos',CEDULA:'Número de cédula',MOTO:'Marca y modelo',COLOR:'Color',PLACA:'Placa',EMERGENCIA_1_NOMBRE:'Nombre del primer contacto',EMERGENCIA_1_TELEFONO:'Teléfono del primer contacto',EMERGENCIA_2_NOMBRE:'Nombre del segundo contacto',EMERGENCIA_2_TELEFONO:'Teléfono del segundo contacto'};
 const types={CEDULA:'Cédula',LICENCIA:'Licencia de conducción',TARJETA_PROPIEDAD:'Tarjeta de propiedad',ANTECEDENTES_JUDICIALES:'Antecedentes judiciales',SOAT:'SOAT',TECNOMECANICA:'Técnico-mecánica'};
 const label=k=>({INSCRIPCION:'Inscripción',REINGRESO:'Reingreso',RODAMIENTO:'Rodamiento',SANCION_LEVE:'Sanción leve',SANCION_GRAVE:'Sanción grave'}[k]||k);
@@ -20,18 +41,19 @@ async function api(action,payload={}){
  const r=await fetch(window.FUSAYA_ENDPOINT,{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action,payload,token:device})});
  const x=await r.json();if(!x.ok){if(x.error==='Acceso vencido.')reset();throw Error(x.error||'Sin acceso.')}return x.value
 }
-function reset(){device='';localStorage.removeItem('fy.device');account=null;$('private').hidden=$('logout').hidden=true;$('login').hidden=false;$('page').replaceChildren();$('activation').hidden=false;$('ready').textContent='Solicita una clave nueva a administración.'}
-$('logout').onclick=async()=>{if(demo){location.reload();return}try{await api('miSalida')}finally{reset();location.reload()}};
+function reset(){clearTerms();device='';localStorage.removeItem('fy.device');account=null;$('private').hidden=$('logout').hidden=true;$('login').hidden=false;$('page').replaceChildren();$('activation').hidden=false;$('ready').textContent='Solicita una clave nueva a administración.';showTerms()}
+$('logout').onclick=async()=>{if(demo){clearTerms();location.reload();return}try{await api('miSalida')}finally{reset();location.reload()}};
 $('activation').onsubmit=e=>{e.preventDefault();const f=e.target;act(f.querySelector('button'),async()=>{
- const data=await api('miActivacion',Object.fromEntries(new FormData(f)));device=data.dispositivo;localStorage.setItem('fy.device',device);f.reset();await refresh()
+ if(!termsValid()){showTerms();return}const data=await api('miActivacion',Object.fromEntries(new FormData(f)));device=data.dispositivo;localStorage.setItem('fy.device',device);f.reset();await refresh()
 })};
 $('reload').onclick=()=>act($('reload'),refresh);
 const tabs={'Mis cobros':cobros,'Historial':historial,'Mi ficha':ficha,'Documentos':docs,'Consultar tarifas':page=>window.consultaTarifas(page),'Manual':manual};
 const pilotIcons={'Mis cobros':'▤','Historial':'◷','Mi ficha':'▣','Documentos':'▧','Consultar tarifas':'⌕','Manual':'☷'};
 for(const name of Object.keys(tabs)){const b=btn($('menu'),name,()=>{tab=name;draw();$('menu').scrollIntoView({block:'nearest'})});b.dataset.icon=pilotIcons[name];}
 async function refresh(){
+ if(!termsValid()){showTerms();return}
  const current=device;const next=await api('miPanel');if(current!==device)return;account=next;
- $('login').hidden=true;$('private').hidden=$('logout').hidden=false;
+ $('login').hidden=true;if(!reviewingTerms)$('private').hidden=false;$('logout').hidden=false;
  $('who').textContent=account.codigo+' · '+account.estado;$('title').textContent='Hola, '+account.alias;
  $('due').textContent=cop(account.cargos.filter(c=>c.estado==='ABIERTO'&&!c.revision).reduce((s,c)=>s+c.saldo,0));
  $('review').textContent='En revisión: '+cop(account.cargos.filter(c=>c.revision).reduce((s,c)=>s+c.saldo,0));
@@ -121,6 +143,7 @@ function manual(page){
  tag(s,'p','Abre cualquier sección para seguir las instrucciones de la app.');
  for(const [head,steps] of guiaPiloto){const part=tag(s,'details','');tag(part,'summary',head);const list=tag(part,'ol','');for(const step of steps){const li=tag(list,'li',step);li.style.margin='.65rem 0'}}
  if(!demo&&Array.isArray(account.manual)&&account.manual.length){const extras=tag(s,'details','');tag(extras,'summary','Indicaciones adicionales de administración');for(const text of account.manual){if(typeof text!=='string')continue;const [head,...tail]=text.split('\n');tag(extras,'h3',head);if(tail.length)tag(extras,'p',tail.join('\n'))}}
- btn(s,'Consultar tarifas oficiales',()=>{tab='Consultar tarifas';draw()});tag(s,'a','Página web de FUSAYA').href='https://fusaya.com.co/';tag(s,'a','Términos y condiciones para usuarios').href='https://fusaya.com.co/#terminos';tag(s,'a','Contactar a la oficina').href='https://wa.me/573203900145'
+ btn(s,'Consultar tarifas oficiales',()=>{tab='Consultar tarifas';draw()});tag(s,'a','Página web de FUSAYA').href='https://fusaya.com.co/';btn(s,'Términos y condiciones del piloto',()=>showTerms(true));tag(s,'a','Términos y condiciones para usuarios').href='https://fusaya.com.co/#terminos';tag(s,'a','Contactar a la oficina').href='https://wa.me/573203900145'
 }
-(async()=>{try{if(demo){$('logout').textContent='Reiniciar';document.querySelector('header small').textContent='Piloto ficticio · DEMO';$('install').style.display='none';}if(device){await refresh();return}if((await api('estadoPortal'))?.listo!==true)throw Error();$('activation').hidden=false;$('ready').textContent='Activa tu acceso personal.'}catch(e){$('ready').textContent='Portal pendiente de activación o sin conexión. Conserva el enlace de pago enviado por la oficina.';if(device)$('status').textContent='Revisa tu conexión y vuelve a abrir la app.'}})();
+async function startPortal(){if(starting)return;starting=true;$('login').hidden=false;try{if(demo){$('logout').textContent='Reiniciar';document.querySelector('header small').textContent='Piloto ficticio · DEMO';$('install').style.display='none';}if(device){await refresh();return}if((await api('estadoPortal'))?.listo!==true)throw Error();$('activation').hidden=false;$('ready').textContent='Activa tu acceso personal.'}catch(e){$('ready').textContent='Portal pendiente de activación o sin conexión. Conserva el enlace de pago enviado por la oficina.';if(device)$('status').textContent='Revisa tu conexión y vuelve a abrir la app.'}finally{starting=false}}
+if(termsValid())startPortal();else showTerms();

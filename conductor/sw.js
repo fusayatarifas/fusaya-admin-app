@@ -1,5 +1,5 @@
 // Solo recursos públicos con versión. Nunca se guardan páginas, API, cobros ni documentos.
-const CACHE='fusaya-static-v4';
+const CACHE='fusaya-static-v5';
 const PUBLICOS=new Set(['/fusaya-admin-app/estilo.css','/fusaya-admin-app/comun.js','/fusaya-admin-app/icon-192.png','/fusaya-admin-app/icon-512.png','/fusaya-admin-app/admin/admin.js','/fusaya-admin-app/conductor/portal.js','/fusaya-admin-app/contabilidad/panel.js']);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('fusaya-static-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
