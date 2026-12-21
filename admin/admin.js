@@ -34,6 +34,7 @@ function switchTo(name){
  frame.src='../'+name+'/?integrado=1';frames.set(name,frame);$('status').textContent='Abriendo '+frame.title+'…';
  frame.onload=()=>{if(active===name)$('status').textContent=''};document.body.append(frame);
 }
+window.enfocarEscaner=(child,open)=>{const frame=frames.get('pilotos');if(!frame||frame.contentWindow!==child||child.location.origin!==location.origin)return;if(!open||active==='pilotos')frame.classList.toggle('scanner-fullscreen',!!open)};
 window.recibirModulo=(child,name,callback)=>{
  const frame=frames.get(name);
  if(!credential||!frame||frame.contentWindow!==child||child.location.origin!==location.origin||child.location.pathname!==new URL(frame.src).pathname)return;

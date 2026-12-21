@@ -6,5 +6,5 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || !assets.has(event.request.url)) return;
-  event.respondWith(fetch(event.request).catch(() => caches.open(cacheName).then(cache => cache.match(event.request))));
+  event.respondWith(fetch(event.request,{cache:"no-store"}).catch(() => caches.open(cacheName).then(cache => cache.match(event.request))));
 });
