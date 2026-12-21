@@ -47,3 +47,5 @@ summary{padding:8px 3px;color:#354c68}
 .payment-shell #hint{font-size:.86rem;color:#50647b}
 .payment-shell #msg:not(:empty){border-left:4px solid #d4ad37;background:#fff4d4;border-radius:12px;padding:12px;margin-top:14px}
 @media(max-width:600px){.accounting-nav{gap:7px;padding:8px}.accounting-nav a{font-size:.76rem;min-height:42px}.accounting-shell #panel>section{padding:13px}.accounting-shell #pilotPayments select{width:100%;margin-inline:0}.accounting-shell #expense,.accounting-shell #corte{padding:9px}.payment-shell{padding:12px!important}}
+
+.weekly-rescue{background:#fff5db;border:1px solid #dfc27a;border-radius:12px;padding:12px;margin:12px 0}.weekly-rescue summary{color:#704f18;font-size:.9rem}.weekly-rescue p{font-size:.85rem}.weekly-rescue .gold{margin-top:6px}

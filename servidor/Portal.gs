@@ -25,35 +25,37 @@ function fySesion_(token){
  const digest=hash_(token),code=properties.getProperty('fySession_'+digest);
  fyCheck_(code,'Acceso vencido.');
  const p=fyFichas_().rows.find(x=>x.CODIGO===code),a=fyRegistro_(code);
- fyCheck_(fyVigente_(p)&&a.tel===fyTel_(p.WHATSAPP)&&a.session===digest&&a.until>Date.now(),'Acceso vencido.');return p
+ fyCheck_(fyVigente_(p)&&a.tel===fyTel_(p.WHATSAPP)&&a.session===digest&&a.until>Date.now(),'Acceso vencido.');if(a.passwordHash&&a.until-Date.now()<25*86400000){a.until=Date.now()+30*86400000;properties.setProperty(fyVinculo_(code),JSON.stringify(a))}return p
+}
+function fyClavePermanente_(){
+ const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';
+ for(let j=0;j<2;j++){let n=parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,7),16)%33554432,part='';for(let i=0;i<5;i++){part=abc[n%32]+part;n=Math.floor(n/32)}s+=part}return s;
 }
 function fyControl_(p){
- const ficha=fyFichas_().rows.find(x=>x.CODIGO===p.codigo);
- fyCheck_(ficha,'Ficha no encontrada.');
+ const ficha=fyFichas_().rows.find(x=>x.CODIGO===p.codigo);fyCheck_(ficha,'Ficha no encontrada.');
  const key=fyVinculo_(p.codigo),a=fyRegistro_(p.codigo);
- if(a.session)properties.deleteProperty('fySession_'+a.session);
- properties.deleteProperty(key);
- if(p.revocar)return {};
- const tel=fyTel_(ficha.WHATSAPP);
- fyCheck_(fyVigente_(ficha)&&/^3\d{9}$/.test(tel),'Revisa teléfono y estado de la ficha.');
- const clave=fyToken_().slice(0,24);
- properties.setProperty(key,JSON.stringify({tel,clave:hash_(clave),until:Date.now()+1800000}));return {clave,telefono:tel}
+ if(p.revocar){if(a.session)properties.deleteProperty('fySession_'+a.session);properties.deleteProperty(key);return {}}
+ const tel=fyTel_(ficha.WHATSAPP);fyCheck_(fyVigente_(ficha)&&/^3\d{9}$/.test(tel),'Revisa teléfono y estado de la ficha.');
+ const clave=fyClavePermanente_(),salt=fyToken_();if(a.session)properties.deleteProperty('fySession_'+a.session);
+ properties.setProperty(key,JSON.stringify({tel,passwordHash:hash_(salt+'|'+clave),salt,intentos:0,bloqueadoHasta:0}));return {clave,telefono:tel,permanente:true}
 }
+function fyCerrarSesion_(f){const c=f.CODIGO,a=fyRegistro_(c);if(a.session)properties.deleteProperty('fySession_'+a.session);if(a.passwordHash){delete a.session;delete a.until;properties.setProperty(fyVinculo_(c),JSON.stringify(a))}else properties.deleteProperty(fyVinculo_(c));return true}
 function fyActivacion_(p){
- const tel=fyTel_(p.telefono),key=String(p.clave||'').trim(),msg='Verifica la clave y el número con la oficina.';
- fyCheck_(/^3\d{9}$/.test(tel)&&/^[a-f0-9]{24}$/.test(key),msg);
- const f=fyFichas_().rows.filter(x=>fyVigente_(x)&&fyTel_(x.WHATSAPP)===tel&&fyRegistro_(x.CODIGO).clave===hash_(key));
- fyCheck_(f.length===1,msg);const c=f[0].CODIGO,a=fyRegistro_(c);
- fyCheck_(a.tel===tel&&a.until>Date.now(),msg);
- const dispositivo=fyToken_(),session=hash_(dispositivo);
- properties.setProperties({[fyVinculo_(c)]:JSON.stringify({tel,session,until:Date.now()+30*86400000}),['fySession_'+session]:c});return {dispositivo}
+ const tel=fyTel_(p.telefono),raw=String(p.clave||'').trim().replace(/[\s-]/g,''),key=raw.length===24?raw.toLowerCase():raw.toUpperCase(),msg='Verifica tu WhatsApp y contraseña. Si hiciste varios intentos incorrectos, espera 15 minutos.';
+ fyCheck_(/^3\d{9}$/.test(tel)&&(/^[A-HJ-NP-Z2-9]{8,10}$/.test(key)||/^[a-f0-9]{24}$/.test(key)),msg);
+ const now=Date.now(),f=fyFichas_().rows.filter(x=>fyVigente_(x)&&fyTel_(x.WHATSAPP)===tel).map(x=>({c:x.CODIGO,a:fyRegistro_(x.CODIGO)})).filter(x=>x.a.tel===tel&&(x.a.passwordHash?Number(x.a.bloqueadoHasta||0)<=now:x.a.clave&&x.a.until>now&&Number(x.a.intentos||0)<5));
+ const match=f.filter(x=>x.a.passwordHash?x.a.passwordHash===hash_(x.a.salt+'|'+key):x.a.clave===hash_(key));
+ if(match.length!==1){for(const x of f){x.a.intentos=Number(x.a.intentos||0)+1;if(x.a.passwordHash&&x.a.intentos>=5){x.a.bloqueadoHasta=now+900000;x.a.intentos=0}properties.setProperty(fyVinculo_(x.c),JSON.stringify(x.a));}throw Error(msg)}
+ const {c,a}=match[0],dispositivo=fyToken_(),session=hash_(dispositivo);if(a.session)properties.deleteProperty('fySession_'+a.session);
+ const next={tel,session,until:now+30*86400000};if(a.passwordHash)Object.assign(next,{passwordHash:a.passwordHash,salt:a.salt,intentos:0,bloqueadoHasta:0});
+ properties.setProperties({[fyVinculo_(c)]:JSON.stringify(next),['fySession_'+session]:c});return {dispositivo}
 }
 function fyPet_(code){return table_('SolicitudesPiloto').rows.filter(r=>r.ID&&(!code||r.CODIGO===code)).reverse()}
 function fyAdmin_(){
  const cargos=table_('Cargos').rows,dir=directorioOperativo_(cargos),pilotos=[];
  for(const f of fyFichas_().rows.filter(fyVigente_)){
  const p=dir.find(r=>r.CODIGO===f.CODIGO);if(!p)continue;const a=fyRegistro_(f.CODIGO);
- pilotos.push({codigo:f.CODIGO,estado:p.ESTADO_OPERATIVO,telefono:f.WHATSAPP,acceso:!!a.session&&a.tel===fyTel_(f.WHATSAPP)&&a.until>Date.now(),inscripcion:!fyInscrito_(f.CODIGO,cargos)&&!cargos.some(c=>c.CODIGO_PILOTO===f.CODIGO&&c.CONCEPTO==='INSCRIPCION'&&c.ESTADO==='ABIERTO'),reingreso:p.PUEDE_REINGRESAR})
+ pilotos.push({codigo:f.CODIGO,alias:f.ALIAS,credencial:!!a.passwordHash,estado:p.ESTADO_OPERATIVO,telefono:f.WHATSAPP,acceso:!!a.session&&a.tel===fyTel_(f.WHATSAPP)&&a.until>Date.now(),inscripcion:!fyInscrito_(f.CODIGO,cargos)&&!cargos.some(c=>c.CODIGO_PILOTO===f.CODIGO&&c.CONCEPTO==='INSCRIPCION'&&c.ESTADO==='ABIERTO'),reingreso:p.PUEDE_REINGRESAR})
  }
  return {pilotos,auto:properties.getProperty('fyAuto')==='1',aviso:properties.getProperty('fyAviso'),solicitudes:fyPet_().filter(x=>x.ESTADO==='PENDIENTE').map(x=>({codigo:x.CODIGO,id:x.ID,tipo:x.TIPO,detalle:x.TIPO==='PERFIL'?Object.entries(JSON.parse(x.DETALLE)).map(([k,v])=>k+' · '+v).join(' / '):x.VENCE,pdf:!!x.ARCHIVO}))}
 }
@@ -156,7 +158,7 @@ function operar_(action,p,token){
  if(/^mi/.test(action)){
  const f=fySesion_(token),c=f.CODIGO;
  if(action==='miPanel')return fyPanel_(f);
- if(action==='miSalida'){fyControl_({codigo:c,revocar:true});return true}
+ if(action==='miSalida')return fyCerrarSesion_(f);
  if(action==='miCambio')return fyCambio_(f,p);
  if(action==='miDocumento'){
  const d=fyArchivo_().rows.find(x=>x.CODIGO_PILOTO===c&&x.ID_DOCUMENTO===p.id&&x.VIGENTE==='SI');fyCheck_(d);return fyPDF_(d.DRIVE_FILE_ID)}

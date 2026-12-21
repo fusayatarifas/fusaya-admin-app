@@ -1,4 +1,5 @@
-let credential='',items=[],active='',connected=false,ingresoSeleccionado='';
+let credential='',items=[],active='',connected=false,ingresoSeleccionado='',accessPhone='';
+function clearAccess(){ $('secret').textContent='';$('copyAccess').hidden=$('sendAccess').hidden=true;accessPhone=''; }
 const frames=new Map();
 function login(){google.accounts.id.initialize({client_id:'1045173864788-s2lplb0rucbood2t5tuef9344k8e3jqe.apps.googleusercontent.com',callback:start});google.accounts.id.renderButton($('google'),{size:'large'})}
 async function api(action,payload={},url=window.FUSAYA_ENDPOINT){
@@ -21,7 +22,7 @@ tabs.forEach(b=>{b.dataset.icon=moduleIcons[b.dataset.tab];b.onclick=()=>switchT
 document.querySelectorAll('[data-control-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.controlJump).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 function switchTo(name){
  if(!credential||!tabs.some(b=>b.dataset.tab===name))return;
- active=name;$('secret').textContent='';$('status').textContent='';
+ active=name;clearAccess();$('status').textContent='';
  for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.tab===name);
  for(const [id,frame] of frames){if(id==='pilotos'&&id!==name){try{frame.contentWindow.detenerEscaneo?.()}catch{}}frame.hidden=id!==name;}
  $('control').hidden=name!=='control';
@@ -59,14 +60,14 @@ window.abrirIngresoPiloto=(child,codigo)=>{
  ingresoSeleccionado=String(codigo);switchTo('control');
 };
 async function loadControl(){
- $('tools').hidden=true;$('secret').textContent='';$('sync').textContent='Consultando conexión…';
+ $('tools').hidden=true;clearAccess();$('sync').textContent='Consultando conexión…';
  try{
  const data=await api('panelConductor');if(!data?.pilotos)throw Error('El servidor aún no está activo.');
  connected=true;items=data.pilotos;$('tools').hidden=false;
  $('sync').textContent='Portal conectado · '+(data.auto?'Rodamiento semanal automático':'Rodamiento automático pendiente');
  $('notice').value=data.aviso||'';
  const prev=ingresoSeleccionado||$('code').value;ingresoSeleccionado='';
- $('code').replaceChildren(new Option('Elige una ficha',''),...items.map(p=>new Option(p.codigo+' · '+p.estado+' · '+(p.reingreso?'Reingreso disponible':p.inscripcion?'Inscripción disponible':'Sin nuevo cobro de ingreso'),p.codigo)));
+ $('code').replaceChildren(new Option('Elige una ficha',''),...items.map(p=>new Option((p.alias?p.alias+' · ':'')+p.codigo+' · '+p.estado+' · '+(p.reingreso?'Reingreso disponible':p.inscripcion?'Inscripción disponible':'Sin nuevo cobro de ingreso'),p.codigo)));
  $('code').value=items.some(x=>x.codigo===prev)?prev:'';selectPilot();
  const box=$('pending');box.replaceChildren();
  if(!data.solicitudes.length)tag(box,'p','Sin solicitudes pendientes.');
@@ -80,9 +81,9 @@ async function loadControl(){
 }
 function invalidate(id){frames.get(id)?.remove();frames.delete(id)}
 function selectPilot(){
- $('secret').textContent='';const p=items.find(x=>x.codigo===$('code').value);
- $('issue').disabled=$('revoke').disabled=!p;$('fees').replaceChildren();
- $('info').textContent=p?'Ficha '+p.codigo+' · WhatsApp '+p.telefono+' · '+p.estado+' · '+(p.acceso?'Acceso activo':'Sin activar'):'Selecciona una ficha para continuar.';
+ clearAccess();const p=items.find(x=>x.codigo===$('code').value);
+ $('issue').disabled=$('revoke').disabled=!p;$('issue').textContent=p?.credencial?'Restablecer contraseña':'Generar contraseña';$('fees').replaceChildren();
+ $('info').textContent=p?'Ficha '+p.codigo+' · WhatsApp '+p.telefono+' · '+p.estado+' · '+(p.credencial?'Contraseña creada':p.acceso?'Acceso anterior activo':'Sin contraseña personal'):'Selecciona una ficha para continuar.';
  if(!p)return;
  if(p.inscripcion||p.reingreso){
  const tipo=p.reingreso?'REINGRESO':'INSCRIPCION',nombre=p.reingreso?'reingreso':'inscripción';
@@ -91,13 +92,26 @@ function selectPilot(){
  const label=tag($('fees'),'label','Valor autorizado (COP)');const n=tag(label,'input','');n.type='number';n.min=1;n.step=1;n.inputMode='numeric';n.value=p.reingreso?'80000':'200000';
  tag($('fees'),'small','Valor sugerido. Confirma el valor acordado antes de crear el cobro.');
  btn($('fees'),'Crear cobro de '+nombre,async()=>{const amount=Number(n.value);if(!Number.isSafeInteger(amount)||amount<1)throw Error('Escribe un valor válido en pesos.');if(!confirm('¿Crear '+nombre+' para '+p.codigo+' por '+cop(amount)+'? No confirma el pago.'))return;await api('charge',{codigo:p.codigo,concepto:tipo,amount,manual:true});invalidate('contabilidad');await loadControl();return 'Cobro creado: revisa Mis cobros y confirma el pago en Contabilidad.';})
- }else {tag($('fees'),'h3','No se requiere crear un nuevo cobro de ingreso');tag($('fees'),'p',/INACTIVO|REINGRESO/.test(String(p.estado))?'Revisa el estado y el historial: el reingreso solo se ofrece cuando el sistema lo habilita y no hay otro pendiente.':'Los pilotos antiguos ya regularizados están exentos de una nueva inscripción. Si este piloto es nuevo, puede tener una inscripción ya creada o confirmada. Comprueba el historial en Contabilidad antes de continuar.');}
+ }else {tag($('fees'),'h3','No hay un nuevo cobro de ingreso disponible');tag($('fees'),'p','Puedes gestionar la contraseña sin generar otro cobro. Consulta los pagos en Contabilidad.');}
 }
+$('copyAccess').onclick=()=>act($('copyAccess'),async()=>{const value=$('secret').textContent;if(!value||$('copyAccess').hidden)return;await navigator.clipboard.writeText(value);return 'Mensaje de acceso copiado. Envíalo por privado al piloto.'});
+$('sendAccess').onclick=()=>{const value=$('secret').textContent;if(!value||!/^3\d{9}$/.test(accessPhone))return;window.open('https://wa.me/57'+accessPhone+'?text='+encodeURIComponent(value),'_blank','noopener,noreferrer');};
 $('code').onchange=selectPilot;$('reload').onclick=()=>act($('reload'),loadControl);
 for(const id of ['issue','revoke'])$(id).onclick=()=>act($(id),async()=>{
- const codigo=$('code').value;if(!codigo||!confirm('Se cerrará el acceso anterior de '+codigo+'. ¿Continuar?'))return;
+ const codigo=$('code').value,p=items.find(x=>x.codigo===codigo);if(!p)return;
+ if(!confirm(id==='revoke'?'¿Revocar el acceso de '+codigo+'?':p.credencial||p.acceso?'¿Restablecer la contraseña de '+(p.alias||codigo)+'? Se cerrará el acceso anterior.':'¿Generar la contraseña de '+(p.alias||codigo)+'?'))return;
+ $('code').disabled=true;clearAccess();
+ try{
  const d=await api('accesoConductor',{codigo,revocar:id==='revoke'});
- $('secret').textContent=d.clave?'Solo para '+codigo+' · Vence en 30 minutos. Enviar por privado a '+d.telefono+'\n'+'https://pilotos.fusaya.com.co/'+'\nClave de un uso: '+d.clave:'Acceso revocado';
- setTimeout(()=>$('secret').textContent='',120000);
+ p.credencial=!!d.clave;p.acceso=false;
+ if(active!=='control'||$('code').value!==codigo)return;
+ selectPilot();
+ if(!d.clave){$('secret').textContent='Acceso revocado';return}
+ accessPhone=String(d.telefono);
+ $('secret').textContent='🏍️ *BIENVENIDO A MI FUSAYA*\nHola, '+(p.alias||codigo)+'. Tu cuenta personal ya está disponible.\n\n📲 *Ingresa aquí:* https://pilotos.fusaya.com.co/\n*Usuario (WhatsApp):* '+accessPhone+'\n*Contraseña:* '+d.clave+'\n\n*Primeros pasos*\n1. Acepta los términos e inicia sesión con tus datos. Instala la app si el navegador te lo permite.\n2. En Mi ficha completa tus datos personales, de la moto y los contactos de emergencia.\n3. En Documentos escanea o sube los PDF solicitados. Administración los revisará.\n4. En Mis cobros consulta tu inscripción o reingreso si corresponde, el rodamiento automático de los lunes, descuentos y sanciones. Reporta tus pagos y espera confirmación.\n5. Consulta tarifas, historial y el manual directamente desde la app.\n\nGuarda tu contraseña en privado. Es la misma si cambias de celular; el anterior quedará desconectado al iniciar sesión en otro. Si la olvidas, solicita su restablecimiento.\n*FUSAYA MOTOS · Administración*';
+ $('copyAccess').hidden=$('sendAccess').hidden=false;
+ const shown=$('secret').textContent;setTimeout(()=>{if($('secret').textContent===shown)clearAccess()},300000);
+ return 'Contraseña lista. Pulsa Enviar por WhatsApp y confirma el mensaje en el chat.';
+ }finally{$('code').disabled=false}
 });
 $('publish').onclick=()=>act($('publish'),async()=>{await api('avisoConductor',{texto:$('notice').value});return 'Comunicado actualizado.'});

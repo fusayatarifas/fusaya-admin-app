@@ -65,14 +65,14 @@ function accesoTarjetas(){
  let box=el('quickCards');
  if(!box){
   box=document.createElement('section');box.id='quickCards';
-  box.innerHTML='<button type="button" id="openCards" aria-controls="quickForm" aria-expanded="false" style="background:#f3ce66;color:#102a4c;font-weight:700">Registrar pago con tarjetas</button><div id="quickForm" hidden><p>Un servicio validado por WhatsApp descuenta $5.000 del rodamiento.</p><label>Piloto del servicio <select id="quickPilot"></select></label><p id="quickInfo" aria-live="polite"></p><button type="button" id="quickSave" disabled>Confirmar descuento de $5.000</button></div><output role="status" id="quickResult"></output>';
+  box.innerHTML='<button type="button" id="openCards" aria-controls="quickForm" aria-expanded="false" style="background:#f3ce66;color:#102a4c;font-weight:700">Registrar descuento por fidelización</button><div id="quickForm" hidden><p>Un servicio validado por WhatsApp descuenta $5.000 del rodamiento.</p><label>Piloto del servicio <select id="quickPilot"></select></label><p id="quickInfo" aria-live="polite"></p><button type="button" id="quickSave" disabled>Confirmar descuento de $5.000</button></div><output role="status" id="quickResult"></output>';
   el('panel').prepend(box);
   el('openCards').onclick=()=>abrirTarjetas('',el('quickForm').hidden);
   el('quickPilot').onchange=()=>{el('quickResult').textContent='';resumenRapido()};
   el('quickSave').onclick=guardarRapido;
  }
  const select=el('quickPilot'),prev=select.value,eligible=state.pilotos.filter(canRide).sort((a,b)=>a.CODIGO.localeCompare(b.CODIGO,'es',{numeric:true}));
- select.replaceChildren(new Option('Selecciona el piloto',''),...eligible.map(p=>new Option(p.CODIGO,p.CODIGO)));
+ select.replaceChildren(new Option('Selecciona el piloto',''),...eligible.map(p=>new Option(p.CODIGO+' · '+(p.ALIAS||'Piloto'),p.CODIGO)));
  select.value=eligible.some(p=>p.CODIGO===prev)?prev:'';
  resumenRapido();
 }
@@ -104,7 +104,7 @@ async function guardarRapido(){
 function fichaCanjes(box,code){
  const lista=reservas(code);
  box.append(button('Registrar pago con tarjetas',()=>abrirTarjetas(code)));
- put(box,'p','Pagos pendientes de aplicar: '+lista.length+' · '+money(lista.length*5000));
+ put(box,'p','Descuentos reservados: '+lista.length+' · '+money(lista.length*5000));
  for(const t of lista){
   const a=put(box,'article','Reservado para el '+fechaCO(t.PERIODO_LUNES)+' · '+detalleCanje(t));
   a.append(button('Anular canje pendiente',async()=>{if(confirm('¿Anular el descuento de '+code+' por '+money(t.VALOR)+'? '+t.REFERENCIA))await save26('reservarCanje',{id:'tc'+crypto.randomUUID(),codigo:code,anular:t.ID_CREDITO})}));
@@ -210,7 +210,7 @@ el('charge').onclick=()=>{
 function variable(k){return ['INSCRIPCION','REINGRESO'].includes(k)}
 function toggleAmount(clear){
  if(!el('manualBox'))return;
- el('manualBox').hidden=!variable(el('concept').value);
+ const k=el('concept').value;el('manualBox').hidden=!variable(k);const hint=el('chargeHint');if(hint)hint.textContent=({RODAMIENTO:'El rodamiento se genera automáticamente cada lunes. Usa el cobro individual solo si realmente falta y el sistema lo permite.',INSCRIPCION:'Solo para un piloto nuevo que aún no tenga inscripción registrada. Confirma el valor acordado.',REINGRESO:'Solo si el piloto cumple las condiciones de reingreso. Usa su expediente original.',SANCION_LEVE:'Selecciona este concepto únicamente si la sanción leve corresponde y debe cobrarse.',SANCION_GRAVE:'Selecciona este concepto únicamente si la sanción grave corresponde y debe cobrarse.'}[k]||'No hay nuevos cobros disponibles para este piloto.');el('charge').textContent=k?'Crear '+(labels[k]||'cobro').toLowerCase():'Sin cobro disponible';
  if(clear)el('amount').value='';
 }
 el('concept').onchange=()=>{toggleAmount(true);el('charge').disabled=!canCharge()};
@@ -381,7 +381,7 @@ if(el('weekBox')){
   if(!missing.length){status.textContent=ready.length?'Los cobros abiertos aparecen abajo. No se duplicaron cobros.':'No hay cobros pendientes de crear para esta semana.';return}
   const amount=price('RODAMIENTO'),week=state.week;
   const dto=missing.reduce((sum,code)=>sum+rebaja(code,week),0);
-  if(!confirm('Semana del '+fechaCO(week)+'\n¿Crear '+missing.length+' cobros con base de '+money(amount)+'?\nDescuentos por tarjetas: '+money(dto)+'\nTotal estimado: '+money(amount*missing.length-dto)+'\nRevisa cada saldo antes de enviar por WhatsApp.'))return;
+  if(!confirm('Semana del '+fechaCO(week)+'\n¿Crear '+missing.length+' cobros con base de '+money(amount)+'?\nDescuentos por tarjetas: '+money(dto)+'\nTotal estimado: '+money(amount*missing.length-dto)+'\nRevisa cada saldo en Mi FUSAYA.'))return;
   working=true;el('generate').disabled=true;status.textContent='Creando los cobros pendientes…';
   run(async()=>{
    try{
