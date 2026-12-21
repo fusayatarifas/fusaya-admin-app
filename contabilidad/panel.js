@@ -346,7 +346,7 @@ function weeklyPlan(){
 }
 function weeklyView(){
  const gen=el('generate'),auto=!!(state.portalActivo&&state.automatico);gen.hidden=auto;
- gen.nextElementSibling.textContent=auto?'Rodamiento automático cada lunes: aparece en Mis cobros del piloto con los descuentos aplicables. No necesitas generar mensajes. WhatsApp es solo una alternativa para pilotos sin acceso activo.':'Automatización no confirmada. Usa el respaldo manual solo si administración lo autoriza; crea los cobros que falten, no confirma pagos.';
+ const notice=el('weeklyMode');if(notice)notice.textContent=auto?'Rodamiento automático cada lunes: aparece en Mis cobros del piloto con los descuentos aplicables. No necesitas generar mensajes. WhatsApp es solo una alternativa para pilotos sin acceso activo.':'Automatización no confirmada. Usa el respaldo manual solo si administración lo autoriza; crea los cobros que falten, no confirma pagos.';
  const {active,missing,ready}=weeklyPlan();
  el('weekSummary').textContent=!operacionActiva()?'Inicio oficial: '+fechaCO(state.inicioOperativo)+' · '+active.length+' pilotos habilitados. La generación de cobros se habilitará ese día.':'Semana del '+fechaCO(state.week)+' · '+money(price('RODAMIENTO'))+' por piloto · '+active.length+' habilitados · '+missing.length+' pendientes de generación · '+ready.length+(ready.length===1?' cobro abierto':' cobros abiertos');
  el('generate').disabled=auto||working||!operacionActiva()||!active.length||!state.week;
