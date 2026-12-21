@@ -47,6 +47,7 @@ $('activation').onsubmit=e=>{e.preventDefault();const f=e.target;act(f.querySele
  if(!termsValid()){showTerms();return}const data=await api('miActivacion',Object.fromEntries(new FormData(f)));device=data.dispositivo;localStorage.setItem('fy.device',device);f.reset();await refresh()
 })};
 $('reload').onclick=()=>act($('reload'),refresh);
+$('copyPresentation').onclick=()=>act($('copyPresentation'),copyPresentation);
 const tabs={'Mis cobros':cobros,'Historial':historial,'Mi ficha':ficha,'Documentos':docs,'Consultar tarifas':page=>window.consultaTarifas(page),'Manual':manual};
 const pilotIcons={'Mis cobros':'▤','Historial':'◷','Mi ficha':'▣','Documentos':'▧','Consultar tarifas':'⌕','Manual':'☷'};
 for(const name of Object.keys(tabs)){const b=btn($('menu'),name,()=>{tab=name;draw();$('menu').scrollIntoView({block:'nearest'})});b.dataset.icon=pilotIcons[name];}
@@ -94,10 +95,12 @@ function historial(page){
 }
 function ficha(page){
  const s=tag(page,'section','');s.className='profile-card';tag(s,'h2','Datos personales');tag(s,'p','WhatsApp de empresa · '+account.telefono+' · Solicita a la oficina los cambios de número.');
- const form=tag(s,'form','');for(const [key,name] of Object.entries(fields)){const l=tag(form,'label',name),i=tag(l,'input','');i.name=key;i.value=account.perfil[key]||'';i.maxLength=80;if(key.includes('TELEFONO'))i.type='tel'}
- const b=tag(form,'button','Enviar cambios a revisión');form.onsubmit=e=>{e.preventDefault();act(b,async()=>{await api('miCambio',{perfil:Object.fromEntries(new FormData(form))});await refresh();return 'Solicitud enviada a administración.'})};
+ const form=tag(s,'form','');const groups=[['Identificación',['NOMBRES','APELLIDOS','CEDULA']],['Datos de tu moto',['MOTO','COLOR','PLACA']],['Contactos de emergencia',['EMERGENCIA_1_NOMBRE','EMERGENCIA_1_TELEFONO','EMERGENCIA_2_NOMBRE','EMERGENCIA_2_TELEFONO']]];for(const [title,keys] of groups){const group=tag(form,'fieldset','');group.className='profile-group';tag(group,'legend',title);const grid=tag(group,'div','');grid.className='profile-grid';for(const key of keys){const l=tag(grid,'label',fields[key]),i=tag(l,'input','');i.name=key;i.value=account.perfil[key]||'';i.maxLength=80;if(key.includes('TELEFONO'))i.type='tel';if(key==='CEDULA')i.inputMode='numeric'}}
+ tag(form,'p','Revisa los datos antes de enviarlos. Los cambios quedan pendientes hasta que administración los apruebe.').className='context-note';const b=tag(form,'button','Enviar cambios a revisión');b.className='gold';form.onsubmit=e=>{e.preventDefault();act(b,async()=>{await api('miCambio',{perfil:Object.fromEntries(new FormData(form))});await refresh();return 'Solicitud enviada a administración.'})};
  solicitud(s,'PERFIL');
- const p=account.perfil;btn(s,'Copiar presentación para WhatsApp',async()=>{const mensaje=[
+ btn(s,'Copiar presentación para WhatsApp',copyPresentation);
+}
+async function copyPresentation(){if(!account||!termsValid())return;const p=account.perfil;const mensaje=[
   '🏍️ *FUSAYA MOTOS* 💙❤️',
   '¡Hola! Soy '+(p.NOMBRES||account.alias)+', tu piloto asignado.',
   '',
@@ -119,8 +122,7 @@ function ficha(page){
   '',
   'Gracias por confiar en FUSAYA MOTOS. 💙',
   '_Transporte y domicilios 24/7._'
- ].join('\n');await navigator.clipboard.writeText(mensaje);return 'Plantilla copiada.'})
-}
+ ].join('\n');await navigator.clipboard.writeText(mensaje);return 'Plantilla copiada.'}
 function solicitud(s,tipo){for(const x of account.solicitudes.filter(r=>r.tipo===tipo).slice(0,1))tag(s,'p','Última solicitud · '+x.estado+' · '+x.fecha)}
 function docs(page){
  tag(page,'p','Para cédula, licencia y tarjeta de propiedad incluye ambas caras en un PDF por documento. La oficina revisará cada cambio.');

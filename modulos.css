@@ -18,3 +18,32 @@ summary{padding:8px 3px;color:#354c68}
 .pilot-item{border-left:4px solid #d4ad37!important}
 @media(max-width:600px){main,.wrap{padding:10px!important}section,article,.card{border-radius:14px}button{white-space:normal;max-width:100%}input,select,textarea{font-size:16px!important}.tabs button{flex:1;min-width:0;font-size:.84rem}.roster-row{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
+/* Operational modules: clear hierarchy and quick navigation. */
+.accounting-shell>h1{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.04em;margin:.3em 0 .6em}
+.accounting-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#e4ebf5;border:1px solid #cedae9;border-radius:15px;padding:10px;margin:0 0 16px}
+.accounting-nav a{display:grid;place-items:center;text-align:center;text-decoration:none;font-weight:750;color:#17304e;background:linear-gradient(#fff,#e1e8f1,#b7c5d7);border:1px solid #aebed0;border-radius:10px;min-height:44px;padding:9px 4px;margin:0;box-shadow:0 3px 0 #8b9aae;font-size:.88rem}
+.accounting-nav a:first-child{background:linear-gradient(#fff2c9,#f3d781,#c99b34);border-color:#b58d35;box-shadow:0 3px 0 #936c20}
+.accounting-nav a:active{transform:translateY(2px);box-shadow:none}
+.accounting-shell #panel>section{border:1px solid #d5dfea;border-left:4px solid #d4ad37;background:#fff;padding:clamp(13px,2.5vw,22px);scroll-margin-top:10px}
+.accounting-shell #panel>section>h2{font-size:1.35rem;margin:.1em 0 .6em;color:#74243f}
+.context-note{font-size:.9rem;color:#50647b;line-height:1.45}
+.accounting-shell label[for=pilots],.accounting-shell label[for=concept]{display:block;font-weight:700;color:#334e6b;margin-top:8px}
+.accounting-shell #weekSummary,.accounting-shell #paymentSum,.accounting-shell #sum,.accounting-shell #cardSum{font-weight:700}
+.accounting-shell #weekSummary{border:1px solid #e4cf9b;border-radius:12px;background:#fff8e0;padding:12px;color:#634719}
+.accounting-shell #pilotState{border-radius:13px;padding:13px}
+.accounting-shell #pilotStats .status-filter{min-height:42px;font-weight:750}
+.accounting-shell #panel #pending article{border-left:4px solid #d4ad37}
+.accounting-shell #expense,.accounting-shell #corte{background:#f4f7fa;border-radius:12px;padding:12px}
+.tariff-admin-shell .accounting-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tariff-admin-shell #editbox,.tariff-admin-shell #catalog{border-left:4px solid #d4ad37;scroll-margin-top:10px}
+.tariff-admin-shell #rows article{border:1px solid #dce5ef;border-left:4px solid #d4ad37;padding:12px;margin:8px 0;background:#f7f9fc}
+.tariff-admin-shell #rows strong{color:#74243f;font-size:1.12rem}
+.payment-shell{padding:14px 16px 26px}
+.payment-shell h1{font-size:1.85rem;letter-spacing:-.04em}
+.payment-shell form{padding:15px;border:1px solid #d6dfeb;border-radius:16px;background:white;box-shadow:0 8px 24px #14243b12}
+.payment-shell #info{background:linear-gradient(125deg,#192b49,#344f71);color:#fff;border:1px solid #d4ad37;border-left:4px solid #d4ad37;border-radius:13px;padding:16px;font-weight:650;line-height:1.65}
+.payment-shell label{font-weight:700}
+.payment-shell input,.payment-shell select,.payment-shell button{width:100%;max-width:100%}
+.payment-shell #hint{font-size:.86rem;color:#50647b}
+.payment-shell #msg:not(:empty){border-left:4px solid #d4ad37;background:#fff4d4;border-radius:12px;padding:12px;margin-top:14px}
+@media(max-width:600px){.accounting-nav{gap:7px;padding:8px}.accounting-nav a{font-size:.76rem;min-height:42px}.accounting-shell #panel>section{padding:13px}.accounting-shell #pilotPayments select{width:100%;margin-inline:0}.accounting-shell #expense,.accounting-shell #corte{padding:9px}.payment-shell{padding:12px!important}}

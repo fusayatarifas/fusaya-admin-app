@@ -85,3 +85,18 @@ button:disabled{cursor:wait;transform:none;box-shadow:none}
 .terms-hint{font-size:.84rem;color:#53647b;text-align:center}
 .role-note .terms-link{color:#74243f;background:transparent;padding:0;box-shadow:none;margin:2px 0;min-height:0;font-size:inherit;text-decoration:underline}
 @media(max-width:600px){.terms-card{margin:10px auto}.terms-heading{padding:19px}.terms-body ol{padding-left:21px}.terms-contact a{flex:1 1 100%;text-align:center}}
+/* Shared usability details in Mi FUSAYA and the administrative portal. */
+.context-note{font-size:.88rem;color:#50647b;line-height:1.45}
+.control-intro{border-left:4px solid #d4ad37}
+.control-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;border-radius:14px;background:#eaf0f8;border:1px solid #d3dfea}
+.control-nav button{min-height:46px;margin:0;padding:9px;font-size:.85rem;white-space:normal}
+.balance-actions{gap:8px;flex-wrap:wrap}
+.balance-actions>button{flex:1 1 140px}
+#copyPresentation{background:linear-gradient(#fff,#e0e7f1,#b6c3d3);color:#14243b;box-shadow:0 3px 0 #8c9bae;border:1px solid #afbdce;font-weight:800}
+.profile-group{border:1px solid #d6e1ec;border-left:4px solid #d4ad37;border-radius:14px;padding:12px;margin:15px 0;background:#f7f9fc;min-width:0}
+.profile-group legend{font-weight:800;color:#74243f;padding:0 6px}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.profile-grid label{min-width:0;font-size:.88rem}
+.profile-grid input{margin-bottom:6px}
+.profile-card form>button{width:100%;margin-inline:0}
+@media(max-width:620px){.profile-grid{grid-template-columns:1fr}.control-nav button{font-size:.74rem;padding:7px 2px}.balance-actions>button{flex:1 1 100%;margin-inline:0}.profile-group{padding:10px}}
